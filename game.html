@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ICE GAME | ICEBERG</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#061725;color:white;font-family:Arial,sans-serif}
+canvas{display:block}
+#hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;z-index:5;pointer-events:none}
+.panel{background:#071d30dd;border:1px solid #6bdcff66;border-radius:12px;padding:10px 14px;font-size:14px}
+#message{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#071d30dd;padding:10px 16px;border-radius:12px;text-align:center;z-index:5;max-width:90%;font-size:13px}
+#controls{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;z-index:5;pointer-events:none}
+.pad{display:grid;grid-template-columns:55px 55px 55px;grid-template-rows:55px 55px 55px;gap:4px;pointer-events:auto}
+.control{border:1px solid #9deaff88;background:#082c43cc;color:white;border-radius:14px;font-size:22px;touch-action:none}
+.control:active{background:#1688a8}
+#up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#action{align-self:end;width:75px;height:75px;border-radius:50%;background:#087e9ddd;font-size:14px}
+#start{position:absolute;inset:0;background:#041522eF;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px}
+#startBox{max-width:420px}
+#start h1{font-size:42px;letter-spacing:5px;color:#8ceaff;margin-bottom:8px}
+#start p{line-height:2;color:#d4edf5}
+#start button{background:#078db0;border:0;border-radius:12px;color:white;font-size:18px;padding:14px 35px;margin-top:12px}
+#hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#b9e8f4;z-index:4;pointer-events:none}
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div class="panel">❄️ ICEBERG<br><span id="score">آیسبرگ: 0</span></div>
+ <div class="panel">مرحله ۱<br><span id="found">گنجینه: 0 / 12</span></div>
+</div>
+
+<div id="message">گنجینه‌های یخی را پیدا کن!</div>
+
+<div id="start">
+ <div id="startBox">
+  <h1>ICE GAME</h1>
+  <h3>ماجراجویی در دل کوه یخ</h3>
+  <p>تو یک زندانی بی‌گناه هستی که پس از سقوط هلیکوپتر در کوه یخ گرفتار شده‌ای.<br>برای زنده ماندن، گنجینه‌های منجمد را پیدا کن و راه خود را به اعماق کوه یخ باز کن.</p>
+  <button id="play">شروع ماجراجویی</button>
+ </div>
+</div>
+
+<div id="controls">
+ <div class="pad">
+  <button class="control" id="up">▲</button>
+  <button class="control" id="left">◀</button>
+  <button class="control" id="down">▼</button>
+  <button class="control" id="right">▶</button>
+ </div>
+ <button class="control" id="action">جمع‌آوری</button>
+</div>
+<div id="hint">حرکت با کلیدهای جهت‌دار یا WASD | نزدیک کوین شو و جمع‌آوری را بزن</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9acbdf);
+scene.fog = new THREE.Fog(0x9acbdf, 18, 75);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
+camera.position.set(0,7,11);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdff7ff,0x3c617b,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-8,15,8);
+sun.castShadow=true;
+scene.add(sun);
+
+const iceMat=new THREE.MeshStandardMaterial({
+ color:0x9ddff0,roughness:.27,metalness:.08,
+ transparent:true,opacity:.88
+});
+const snowMat=new THREE.MeshStandardMaterial({color:0xe9f8ff,roughness:.9});
+const darkIce=new THREE.MeshStandardMaterial({color:0x276d91,roughness:.3});
+const goldMat=new THREE.MeshStandardMaterial({color:0xffd34e,metalness:.7,roughness:.25,emissive:0x775000});
+const blueMat=new THREE.MeshStandardMaterial({color:0x50e4ff,emissive:0x087baf});
+
+function box(x,y,z,sx,sy,sz,mat){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+
+// زمین یخی
+box(0,-.55,0,45,1,55,snowMat);
+
+// کوه‌ها و دیواره‌های یخی اطراف
+for(let i=0;i<24;i++){
+ const x=(Math.random()-.5)*42;
+ const z=(Math.random()-.5)*48;
+ const h=3+Math.random()*8;
+ const m=new THREE.Mesh(
+  new THREE.ConeGeometry(2+Math.random()*3,h,5),
+  i%2?iceMat:darkIce
+ );
+ m.position.set(x,h/2-0.4,z);
+ m.rotation.y=Math.random()*Math.PI;
+ m.castShadow=true;scene.add(m);
+}
+
+// دیواره‌های غار
+box(-8,2,0,2,5,34,darkIce);
+box(8,2,0,2,5,34,darkIce);
+box(0,2,-16,18,5,2,iceMat);
+box(-5,2,11,7,4,2,iceMat);
+box(5,2,11,7,4,2,iceMat);
+
+// قندیل‌ها
+for(let i=0;i<18;i++){
+ const x=(Math.random()-.5)*14;
+ const z=(Math.random()-.5)*27;
+ const h=1+Math.random()*2.5;
+ const m=new THREE.Mesh(new THREE.ConeGeometry(.3,h,5),blueMat);
+ m.position.set(x,4-h/2,z);
+ m.rotation.x=Math.PI;
+ scene.add(m);
+}
+
+// شخصیت زندانی
+const player=new THREE.Group();
+const body=new THREE.Mesh(
+ new THREE.CapsuleGeometry(.38,.9,5,8),
+ new THREE.MeshStandardMaterial({color:0xb94a35,roughness:.85})
+);
+body.position.y=1.05;
+body.castShadow=true;player.add(body);
+
+const head=new THREE.Mesh(
+ new THREE.SphereGeometry(.28,16,16),
+ new THREE.MeshStandardMaterial({color:0xd9a77f})
+);
+head.position.y=1.85;head.castShadow=true;player.add(head);
+
+const legsMat=new THREE.MeshStandardMaterial({color:0x572c28});
+for(let i=-1;i<=1;i+=2){
+ const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.65,.25),legsMat);
+ leg.position.set(i*.19,.35,0);player.add(leg);
+}
+player.position.set(0,0,8);
+scene.add(player);
+
+// کوین‌های منجمد
+const coins=[];
+for(let i=0;i<12;i++){
+ const x=(Math.random()-.5)*10;
+ const z=5-Math.random()*24;
+ const group=new THREE.Group();
+ const coin=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.12,32),goldMat);
+ coin.rotation.x=Math.PI/2;
+ group.add(coin);
+ const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.65),new THREE.MeshStandardMaterial({
+  color:0x77e7ff,transparent:true,opacity:.28,roughness:.15
+ }));
+ group.add(crystal);
+ group.position.set(x,.85,z);
+ group.userData.collected=false;
+ scene.add(group);coins.push(group);
+}
+
+// نورهای غار
+for(let i=0;i<7;i++){
+ const light=new THREE.PointLight(0x51dfff,35,9);
+ light.position.set((Math.random()-.5)*10,2,-i*3);
+ scene.add(light);
+}
+
+// کنترل‌ها
+const keys={};
+let score=0,found=0,playing=false;
+const scoreEl=document.getElementById('score');
+const foundEl=document.getElementById('found');
+const message=document.getElementById('message');
+
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+function bindButton(id,key){
+ const b=document.getElementById(id);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>
+  b.addEventListener(ev,()=>keys[key]=false));
+}
+bindButton('up','w');
+bindButton('down','s');
+bindButton('left','a');
+bindButton('right','d');
+
+function collect(){
+ if(!playing)return;
+ let nearest=null,dist=2.2;
+ for(const c of coins){
+  if(c.userData.collected)continue;
+  const d=player.position.distanceTo(c.position);
+  if(d<dist){dist=d;nearest=c}
+ }
+ if(nearest){
+  nearest.userData.collected=true;
+  scene.remove(nearest);
+  score+=10;found++;
+  scoreEl.textContent='آیسبرگ: '+score;
+  foundEl.textContent='گنجینه: '+found+' / 12';
+  message.textContent='آفرین! ۱۰ آیسبرگ جمع کردی.';
+  if(found===12)message.textContent='تمام گنجینه‌های این منطقه کشف شدند!';
+ }else{
+  message.textContent='برای جمع‌آوری، به کوین نزدیک‌تر شو.';
+ }
+}
+document.getElementById('action').addEventListener('pointerdown',collect);
+
+document.getElementById('play').addEventListener('click',()=>{
+ document.getElementById('start').style.display='none';
+ playing=true;
+});
+
+const clock=new THREE.Clock();
+const forward=new THREE.Vector3();
+const target=new THREE.Vector3();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(playing){
+  let dx=0,dz=0;
+  if(keys.w||keys.arrowup)dz-=1;
+  if(keys.s||keys.arrowdown)dz+=1;
+  if(keys.a||keys.arrowleft)dx-=1;
+  if(keys.d||keys.arrowright)dx+=1;
+  const len=Math.hypot(dx,dz);
+  if(len>0){
+   dx/=len;dz/=len;
+   player.position.x+=dx*5*dt;
+   player.position.z+=dz*5*dt;
+   player.rotation.y=Math.atan2(dx,dz);
+  }
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-6.4,6.4);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-14,13);
+ }
+ coins.forEach((c,i)=>{
+  if(!c.userData.collected)c.rotation.y+=dt*.8;
+ });
+ target.set(player.position.x,player.position.y+1,player.position.z);
+ camera.position.lerp(new THREE.Vector3(
+  player.position.x,player.position.y+6,player.position.z+9
+ ),.08);
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
