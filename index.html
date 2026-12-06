@@ -2,171 +2,351 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071827">
-  <meta name="description" content="ICEBERG؛ فقط نوک آن چیزی است که ممکن است.">
-  <title>ICEBERG | Beyond the Surface</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Tahoma, Arial, sans-serif;
-      color: #f2f8ff;
-      background: #061522;
-      line-height: 1.9;
-    }
-    header {
-      padding: 22px 7%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #24445b;
-    }
-    .logo {
-      font-size: 25px;
-      font-weight: bold;
-      letter-spacing: 4px;
-      color: #a9e8ff;
-    }
-    .hero {
-      min-height: 570px;
-      padding: 75px 8%;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      background:
-        radial-gradient(ellipse at 50% 20%, #1c5878 0%, transparent 48%),
-        linear-gradient(#0b2940, #061522);
-    }
-    .hero h1 {
-      font-size: clamp(42px, 9vw, 82px);
-      letter-spacing: 8px;
-      margin: 0;
-      color: #d9f5ff;
-    }
-    .hero h2 {
-      font-size: clamp(19px, 4vw, 29px);
-      color: #9bdcf4;
-      font-weight: normal;
-    }
-    .hero p {
-      max-width: 680px;
-      margin: 20px auto;
-      color: #c5d9e6;
-    }
-    .iceberg {
-      width: 190px;
-      height: 130px;
-      margin: 35px auto 10px;
-      background: linear-gradient(145deg, #ffffff, #79cce9 65%, #367caa);
-      clip-path: polygon(50% 0, 67% 25%, 100% 100%, 0 100%, 32% 25%);
-      filter: drop-shadow(0 0 25px #8cddff);
-    }
-    .button {
-      display: inline-block;
-      margin: 18px auto;
-      padding: 10px 28px;
-      border: 1px solid #8bdcff;
-      border-radius: 30px;
-      color: #d8f5ff;
-      text-decoration: none;
-    }
-    section {
-      padding: 55px 8%;
-      text-align: center;
-    }
-    section h2 { color: #a8e7ff; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 18px;
-      margin-top: 30px;
-    }
-    .card {
-      padding: 25px;
-      background: #0c2639;
-      border: 1px solid #244c65;
-      border-radius: 14px;
-    }
-    .card h3 { color: #a8e7ff; }
-    .card p { color: #bfd1dc; }
-    footer {
-      padding: 25px;
-      text-align: center;
-      color: #91adbd;
-      border-top: 1px solid #24445b;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#061725">
+<title>ICEBERG | فراتر از یک پروژه</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Tahoma, Arial, sans-serif;
+  background: #061725;
+  color: #e8f7ff;
+  line-height: 1.9;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.container {
+  width: min(1100px, 92%);
+  margin: auto;
+}
+
+header {
+  padding: 65px 15px 45px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at top, #164b68 0%, #0a2639 45%, #061725 100%);
+}
+
+.logo {
+  font-size: clamp(38px, 8vw, 68px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: #9ceaff;
+  text-shadow: 0 0 25px #3ab8e8;
+}
+
+.tagline {
+  color: #a8d7e9;
+  font-size: 17px;
+  margin-top: 0;
+}
+
+header h1 {
+  font-size: clamp(24px, 5vw, 38px);
+  margin: 25px 0 10px;
+}
+
+.intro {
+  max-width: 750px;
+  margin: 15px auto 0;
+  color: #c6dce8;
+  font-size: 17px;
+}
+
+.section-title {
+  text-align: center;
+  color: #9ceaff;
+  font-size: 28px;
+  margin: 55px 0 28px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 22px;
+  padding-bottom: 45px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 245px;
+  padding: 25px 22px;
+  text-align: center;
+  background: linear-gradient(145deg, #102f45, #0a2235);
+  border: 1px solid #28516a;
+  border-radius: 20px;
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+
+.card:hover {
+  transform: translateY(-6px);
+  border-color: #76dfff;
+  box-shadow: 0 12px 30px #0005;
+}
+
+.card-icon {
+  font-size: 38px;
+  margin-bottom: 5px;
+}
+
+.card h2 {
+  color: #9ceaff;
+  font-size: 23px;
+  margin: 5px 0 12px;
+}
+
+.card p {
+  color: #c6dce8;
+  font-size: 15px;
+  margin: 0 0 18px;
+}
+
+.card-action {
+  display: inline-block;
+  margin-top: auto;
+  padding: 8px 18px;
+  border: 1px solid #4e9bb9;
+  border-radius: 30px;
+  color: #a8eaff;
+  font-size: 14px;
+}
+
+.game-card {
+  border-color: #56c9f2;
+  background: linear-gradient(145deg, #124563, #0a263c);
+}
+
+.game-card .card-action {
+  background: #1685b5;
+  color: white;
+  border-color: #1685b5;
+}
+
+.about {
+  margin: 10px 0 55px;
+  padding: 30px 25px;
+  background: #0b2639;
+  border: 1px solid #24475d;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.about h2 {
+  color: #9ceaff;
+}
+
+.about p {
+  color: #c6dce8;
+  max-width: 780px;
+  margin: auto;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 12px;
+  color: #b6e8f8;
+  background: #173d53;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+footer {
+  border-top: 1px solid #24475d;
+  text-align: center;
+  padding: 25px 10px;
+  color: #8daebf;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  header {
+    padding-top: 45px;
+  }
+
+  .intro {
+    font-size: 15px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .card {
+    min-height: 215px;
+  }
+}
+</style>
 </head>
+
 <body>
-  <header>
+
+<header>
+  <div class="container">
     <div class="logo">ICEBERG</div>
-    <div>یک جهان فراتر از سطح</div>
-  </header>
+    <p class="tagline">Just the Tip of What's Possible</p>
 
-  <main>
-    <div class="hero">
-      <div class="iceberg" aria-hidden="true"></div>
-      <h1>ICEBERG</h1>
-      <h2>Just the Tip of What's Possible.</h2>
+    <h1>فراتر از یک پروژه</h1>
+
+    <p class="intro">
+      ICEBERG با هدف ساخت یک اکوسیستم جهانی،
+      مبتنی بر بازی، فناوری، مشارکت داوطلبانه
+      و اقتصاد دیجیتال طراحی می‌شود.
+      آنچه می‌بینید فقط نوک کوه یخ است.
+    </p>
+  </div>
+</header>
+
+<main class="container">
+
+  <h2 class="section-title">دنیای ICEBERG</h2>
+
+  <div class="cards">
+
+    <a class="card game-card" href="./game.html">
+      <div class="card-icon">🎮</div>
+      <h2>ICE GAME</h2>
       <p>
-        آنچه می‌بینید تمام ماجرا نیست.
-        آنچه از آب بیرون است تنها آغاز است؛
-        در زیر این سطح، دنیایی از فناوری،
-        مشارکت و فرصت‌های تازه پنهان است.
+        ماجراجویی در دل کوه یخ،
+        کشف گنجینه‌ها، مأموریت‌ها،
+        رقابت و پیشرفت در دنیایی تعاملی.
       </p>
-      <a class="button" href="#about">کشف دنیای آیس‌برگ</a>
-    </div>
+      <span class="card-action">ورود به بازی</span>
+    </a>
 
-    <section id="about">
-      <h2>فراتر از یک پروژه</h2>
+    <a class="card" href="#ice-mining">
+      <div class="card-icon">⛏️</div>
+      <h2>ICE MINING</h2>
       <p>
-        ICEBERG با هدف ساخت یک اکوسیستم جهانی،
-        مبتنی بر بازی، فناوری، مشارکت داوطلبانه
-        و اقتصاد دیجیتال طراحی می‌شود.
+        زیرساخت استخراج داوطلبانه و شفاف،
+        با کنترل کامل مشارکت‌کننده.
       </p>
-      <div class="cards">
-        <div class="card">
-          <h3>ICE GAME</h3>
-          <p>بازی، مأموریت‌ها، رقابت و کسب امتیاز در یک دنیای تعاملی.</p>
-        </a>
-        <div class="card">
-          <h3>ICE MINING</h3>
-          <p>زیرساخت استخراج داوطلبانه و شفاف، با کنترل کامل مشارکت‌کننده.</p>
-        </div>
-        <div class="card">
-          <h3>ICE TOKEN</h3>
-          <p>توکن اختصاصی اکوسیستم برای پاداش‌ها و کاربردهای آینده.</p>
-        </div>
-        <div class="card">
-          <h3>ICE WALLET</h3>
-          <p>کیف پول دیجیتال برای مدیریت موجودی و تراکنش‌های اکوسیستم.</p>
-        </div>
-        <div class="card">
-          <h3>ICE TREASURY</h3>
-          <p>ثبت شفاف درآمدها، هزینه‌ها و تخصیص منابع.</p>
-        </div>
-        <div class="card">
-          <h3>DEVELOPMENT FUND</h3>
-          <p>سرمایه‌گذاری مجدد منابع واقعی برای توسعه آینده پروژه.</p>
-        </div>
-      </div>
-    </section>
+      <span class="card-action">آشنایی با استخراج</span>
+    </a>
 
-    <section>
-      <h2>داستان تازه‌ای آغاز می‌شود</h2>
+    <a class="card" href="#ice-token">
+      <div class="card-icon">🪙</div>
+      <h2>ICE TOKEN</h2>
       <p>
-        آیس‌برگ؛ فقط نوک آن چیزی است که ممکن است.
-        آینده این اکوسیستم با فناوری، شفافیت
-        و مشارکت واقعی ساخته خواهد شد.
+        توکن اختصاصی اکوسیستم
+        برای کاربردها و تعاملات آینده.
       </p>
-    </section>
-  </main>
+      <span class="card-action">آشنایی با توکن</span>
+    </a>
 
-  <footer>
-    ICEBERG © 2026 — Beyond the Surface
-  </footer>
+    <a class="card" href="#ice-wallet">
+      <div class="card-icon">👛</div>
+      <h2>ICE WALLET</h2>
+      <p>
+        کیف پول دیجیتال برای مدیریت
+        دارایی‌ها و تراکنش‌های اکوسیستم.
+      </p>
+      <span class="card-action">آشنایی با کیف پول</span>
+    </a>
+
+    <a class="card" href="#ice-treasury">
+      <div class="card-icon">🏦</div>
+      <h2>ICE TREASURY</h2>
+      <p>
+        خزانه‌داری شفاف برای مدیریت
+        درآمدها، هزینه‌ها و منابع مالی.
+      </p>
+      <span class="card-action">آشنایی با خزانه</span>
+    </a>
+
+    <a class="card" href="#ice-fund">
+      <div class="card-icon">🌐</div>
+      <h2>ICE DEVELOPMENT FUND</h2>
+      <p>
+        صندوق توسعه برای پشتیبانی
+        از گسترش و پیشرفت پروژه.
+      </p>
+      <span class="card-action">آشنایی با صندوق</span>
+    </a>
+
+  </div>
+
+  <h2 class="section-title">لایه‌های عمیق‌تر اکوسیستم</h2>
+
+  <section class="about" id="ice-mining">
+    <h2>ICE MINING</h2>
+    <p>
+      هدف، ایجاد بستری برای مشارکت داوطلبانه
+      در فعالیت‌های مجاز و شفاف است.
+      هرگونه استخراج واقعی باید با رضایت کاربر،
+      کنترل مصرف منابع و رعایت قوانین انجام شود.
+    </p>
+    <span class="status">در حال توسعه</span>
+  </section>
+
+  <section class="about" id="ice-token">
+    <h2>ICE TOKEN</h2>
+    <p>
+      طراحی توکن و کاربردهای آن بخشی از نقشه راه
+      اکوسیستم ICEBERG است.
+      مشخصات اقتصادی و فنی آن پیش از راه‌اندازی
+      به‌صورت شفاف اعلام خواهد شد.
+    </p>
+    <span class="status">در حال طراحی</span>
+  </section>
+
+  <section class="about" id="ice-wallet">
+    <h2>ICE WALLET</h2>
+    <p>
+      بستری برای مدیریت دارایی‌ها و تعاملات
+      دیجیتال کاربران در اکوسیستم.
+    </p>
+    <span class="status">در برنامه توسعه</span>
+  </section>
+
+  <section class="about" id="ice-treasury">
+    <h2>ICE TREASURY</h2>
+    <p>
+      مدیریت منابع مالی، ثبت درآمدها،
+      هزینه‌ها و گزارش‌دهی شفاف.
+    </p>
+    <span class="status">در برنامه توسعه</span>
+  </section>
+
+  <section class="about" id="ice-fund">
+    <h2>ICE DEVELOPMENT FUND</h2>
+    <p>
+      منابع اختصاص‌یافته به توسعه زیرساخت،
+      فناوری و گسترش آینده اکوسیستم.
+    </p>
+    <span class="status">در برنامه توسعه</span>
+  </section>
+
+  <section class="about">
+    <h2>داستان ICEBERG تازه آغاز شده است</h2>
+    <p>
+      آنچه از آب بیرون است تنها آغاز ماجراست.
+      در زیر این سطح، لایه‌هایی از فناوری،
+      مشارکت و فرصت‌های تازه قرار دارند.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  ICEBERG © 2026 — Just the Tip of What's Possible
+</footer>
+
 </body>
 </html>
