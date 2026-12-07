@@ -43,6 +43,17 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
+      - name: Verify Android export preset
+        run: |
+          echo "Current branch:"
+          git branch --show-current
+          echo "Project root:"
+          pwd
+          echo "Checking export_presets.cfg:"
+          git ls-files --error-unmatch export_presets.cfg
+          test -f export_presets.cfg
+          sed -n '1,25p' export_presets.cfg
+
       - name: Export Android APK
         run: |
           mkdir -p build
