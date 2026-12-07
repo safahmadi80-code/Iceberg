@@ -1,13 +1,4 @@
-
-
-on:
-  push:
-    branches:
-      - ice-game-v2
-  workflow_dispatch:
-
-permissions:
-  contents: read
+: read
 
 jobs:
   android:
