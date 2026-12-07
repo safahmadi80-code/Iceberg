@@ -1,13 +1,4 @@
 
-name: ICE GAME Android Build
-
-on:
-  push:
-    branches:
-      - ice-game-v2
-  workflow_dispatch:
-
-permissions:
   contents: read
 
 jobs:
