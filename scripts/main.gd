@@ -198,4 +198,4 @@ func _process(delta):
 	if camera != null and player != null:
 		var target = player.global_position + Vector3(0, 4.2, 7.5)
 		camera.global_position = camera.global_position.lerp(target, delta * 4.0)
-		camera.look_at(player.global_position
+		camera.
