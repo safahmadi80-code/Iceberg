@@ -1,4 +1,14 @@
-: read
+
+name: ICE GAME Android Build
+
+on:
+  push:
+    branches:
+      - ice-game-v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   android:
@@ -15,17 +25,15 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK components
+      - name: Install Android SDK packages
         run: |
           sdkmanager --install \
-            "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;28.1.13356709"
+            "build-tools;35.0.0"
 
-      - name: Set up Godot and export templates
+      - name: Set up Godot
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.6.0
@@ -39,9 +47,12 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/ICE-GAME.apk
+          test -s build/ICE-GAME.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ICE-GAME-Android
-          path: build/
+          path: build/ICE-GAME.apk
+          if-no-files-found: error
+          retention-days: 7
