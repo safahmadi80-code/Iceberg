@@ -1,18 +1,63 @@
-lude-templates: true
 
-      - name: Import project
-        run: godot --headless --editor --path . --quit
+name: ICE GAME Android APK
+
+"on":
+  push:
+    branches:
+      - ice-game-v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Set up Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.6.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Check project files
+        run: |
+          test -f project.godot
+          test -f export_presets.cfg
+          test -f scenes/Main.tscn
+          test -f scripts/main.gd
 
       - name: Verify Android export preset
         run: |
-          echo "Current branch:"
-          git branch --show-current
-          echo "Project root:"
-          pwd
-          echo "Checking export_presets.cfg:"
-          git ls-files --error-unmatch export_presets.cfg
-          test -f export_presets.cfg
-          sed -n '1,25p' export_presets.cfg
+          echo "Checking Android export preset"
+          grep -n 'name="Android"' export_presets.cfg
+          grep -n 'platform="Android"' export_presets.cfg
+
+      - name: Import project
+        run: |
+          godot --headless --editor --path . --quit
 
       - name: Export Android APK
         run: |
