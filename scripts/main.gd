@@ -1,12 +1,14 @@
 
 extends Node3D
 
-# ICE GAME - playable prototype
-# Godot 4.6 | Keyboard + Android touch controls
+# ICE GAME - Diagnostic Edition
+# Godot 4.6 | Android touch controls
 
 var player: CharacterBody3D
 var camera: Camera3D
 var hud_label: Label
+var diagnostic_label: Label
+
 var score := 0
 var jump_was_down := false
 
@@ -25,12 +27,66 @@ const SNOW_WHITE := Color(0.88, 0.96, 1.0)
 
 
 func _ready() -> void:
+	create_diagnostic_overlay()
+	await get_tree().process_frame
+
+	set_diagnostic("STEP 1/6: ENVIRONMENT")
+	await get_tree().process_frame
 	create_environment()
+
+	set_diagnostic("STEP 2/6: LEVEL AND PLATFORMS")
+	await get_tree().process_frame
 	create_level()
+
+	set_diagnostic("STEP 3/6: PENGUIN")
+	await get_tree().process_frame
 	create_penguin()
+
+	set_diagnostic("STEP 4/6: CAMERA")
+	await get_tree().process_frame
 	create_camera()
+
+	set_diagnostic("STEP 5/6: SCORE HUD")
+	await get_tree().process_frame
 	create_hud()
+
+	set_diagnostic("STEP 6/6: TOUCH CONTROLS")
+	await get_tree().process_frame
 	create_touch_controls()
+
+	set_diagnostic("READY | ICE: 0")
+
+
+func create_diagnostic_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "DiagnosticOverlay"
+	layer.layer = 10
+	add_child(layer)
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = -250.0
+	panel.offset_right = 250.0
+	panel.offset_top = 12.0
+	panel.offset_bottom = 72.0
+	layer.add_child(panel)
+
+	diagnostic_label = Label.new()
+	diagnostic_label.text = "ICE GAME | BOOT STARTED"
+	diagnostic_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	diagnostic_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	diagnostic_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	diagnostic_label.add_theme_font_size_override("font_size", 18)
+	diagnostic_label.add_theme_color_override("font_color", Color(0.03, 0.12, 0.2))
+	panel.add_child(diagnostic_label)
+
+
+func set_diagnostic(message: String) -> void:
+	if diagnostic_label != null:
+		diagnostic_label.text = "ICE GAME | " + message
 
 
 func make_material(color: Color, metallic: float = 0.0, roughness: float = 0.75) -> StandardMaterial3D:
