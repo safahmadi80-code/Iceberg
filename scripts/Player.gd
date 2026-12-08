@@ -24,6 +24,10 @@ signal climbing_changed(active: bool)
 @export var climb_stamina_drain: float = 12.0
 @export var climb_wall_distance: float = 0.85
 @export var climb_wall_check_height: float = 1.1
+@export var climb_attach_distance: float = 0.48
+@export var climb_check_interval: float = 0.08
+@export var climb_horizontal_speed: float = 2.2
+@export var climb_wall_loss_grace: float = 0.18
 
 @export_group("Stamina")
 @export var max_stamina: float = 100.0
@@ -53,6 +57,9 @@ var body_mesh: MeshInstance3D
 var head_mesh: MeshInstance3D
 
 var _gravity_enabled: bool = true
+var _climb_check_timer: float = 0.0
+var _wall_lost_timer: float = 0.0
+var _last_wall_point: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -93,7 +100,6 @@ func _create_collision() -> void:
 
 	collision.shape = capsule
 	collision.position = Vector3(0.0, 0.9, 0.0)
-
 	add_child(collision)
 
 
@@ -148,44 +154,28 @@ func set_move_input(value: Vector2) -> void:
 
 
 func request_jump() -> void:
-	if not is_climbing:
-		jump_requested = true
-	else:
-		# جهش از دیواره هنگام صعود
+	if is_climbing:
 		_climb_jump()
+	else:
+		jump_requested = true
 
 
 func _process_normal_movement(delta: float) -> void:
-	var forward := Vector3(
-		-sin(yaw),
-		0.0,
-		-cos(yaw)
-	)
-
-	var right := Vector3(
-		cos(yaw),
-		0.0,
-		-sin(yaw)
-	)
+	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 
 	var direction := (
 		right * move_input.x +
 		forward * move_input.y
-	)
-
-	direction = direction.limit_length(1.0)
+	).limit_length(1.0)
 
 	var target_speed := walk_speed
 
 	if sprinting and stamina > 1.0 and direction.length() > 0.1:
 		target_speed = sprint_speed
-		stamina = maxf(
-			0.0,
-			stamina - sprint_stamina_drain * delta
-		)
+		stamina = maxf(0.0, stamina - sprint_stamina_drain * delta)
 
 	var target_velocity := direction * target_speed
-
 	var control := acceleration
 
 	if direction.length() < 0.05:
@@ -199,7 +189,6 @@ func _process_normal_movement(delta: float) -> void:
 		target_velocity.x,
 		control * delta
 	)
-
 	velocity.z = move_toward(
 		velocity.z,
 		target_velocity.z,
@@ -208,9 +197,8 @@ func _process_normal_movement(delta: float) -> void:
 
 	if _gravity_enabled and not is_on_floor():
 		velocity.y -= gravity * delta
-	else:
-		if is_on_floor() and velocity.y < 0.0:
-			velocity.y = 0.0
+	elif is_on_floor() and velocity.y < 0.0:
+		velocity.y = 0.0
 
 	if jump_requested and is_on_floor():
 		velocity.y = jump_velocity
@@ -218,11 +206,7 @@ func _process_normal_movement(delta: float) -> void:
 	jump_requested = false
 
 	if direction.length() > 0.12:
-		var desired_yaw := atan2(
-			-direction.x,
-			-direction.z
-		)
-
+		var desired_yaw := atan2(-direction.x, -direction.z)
 		visual_root.rotation.y = lerp_angle(
 			visual_root.rotation.y,
 			desired_yaw,
@@ -230,14 +214,8 @@ func _process_normal_movement(delta: float) -> void:
 		)
 
 
-func _update_visual_rotation(delta: float) -> void:
-	if visual_root == null:
-		return
-
-	if is_climbing:
-		return
-
-	if move_input.length() < 0.08:
+func _update_visual_rotation(_delta: float) -> void:
+	if visual_root == null or is_climbing:
 		return
 
 
@@ -245,34 +223,57 @@ func _update_stamina(delta: float) -> void:
 	if is_climbing:
 		return
 
-	if sprinting and move_input.length() > 0.1:
+	if sprinting and move_input.length() > 0.1 and stamina > 0.0:
 		return
 
-	stamina = minf(
-		max_stamina,
-		stamina + stamina_regen * delta
-	)
-
+	stamina = minf(max_stamina, stamina + stamina_regen * delta)
 	stamina_changed.emit(stamina)
 
 
+# این تابع از سمت دکمه صعود رابط موبایل فراخوانی می‌شود.
+# اگر نرمال دیوار ارسال نشود، خود بازیکن دیوار روبه‌رو را بررسی می‌کند.
 func begin_climbing(
-	wall_normal: Vector3 = Vector3.FORWARD
+	wall_normal: Vector3 = Vector3.ZERO
 ) -> void:
-	if is_climbing:
+	if is_climbing or stamina <= 1.0 or movement_locked:
 		return
 
-	if stamina <= 1.0:
+	var normal := wall_normal
+
+	if normal.length() < 0.01:
+		var wall_hit := _find_wall_ahead()
+		if wall_hit.is_empty():
+			return
+		normal = wall_hit["normal"]
+		_last_wall_point = wall_hit["position"]
+	else:
+		normal = normal.normalized()
+
+	if absf(normal.dot(Vector3.UP)) > 0.65:
 		return
 
+	climb_surface_normal = normal.normalized()
 	is_climbing = true
-	climb_surface_normal = wall_normal.normalized()
-
-	velocity = Vector3.ZERO
 	sprinting = false
 	jump_requested = false
+	velocity = Vector3.ZERO
+
+	_climb_check_timer = 0.0
+	_wall_lost_timer = 0.0
 
 	climbing_changed.emit(true)
+
+
+func try_begin_climbing() -> bool:
+	if is_climbing:
+		return true
+
+	var wall_hit := _find_wall_ahead()
+	if wall_hit.is_empty():
+		return false
+
+	begin_climbing(wall_hit["normal"])
+	return is_climbing
 
 
 func end_climbing() -> void:
@@ -281,6 +282,8 @@ func end_climbing() -> void:
 
 	is_climbing = false
 	climb_input = Vector2.ZERO
+	_climb_check_timer = 0.0
+	_wall_lost_timer = 0.0
 
 	climbing_changed.emit(false)
 
@@ -292,69 +295,127 @@ func set_climb_input(value: Vector2) -> void:
 func _process_climbing(delta: float) -> void:
 	if stamina <= 0.0:
 		end_climbing()
-		velocity.y = -1.5
+		velocity = Vector3.DOWN * 1.5
 		return
 
-	var up_direction := Vector3.UP
+	_climb_check_timer -= delta
 
-	var wall_right := up_direction.cross(
-		climb_surface_normal
-	).normalized()
+	if _climb_check_timer <= 0.0:
+		_climb_check_timer = climb_check_interval
+
+		var wall_hit := _check_current_wall()
+
+		if wall_hit.is_empty():
+			_wall_lost_timer += climb_check_interval
+
+			if _wall_lost_timer >= climb_wall_loss_grace:
+				end_climbing()
+				velocity.y = -2.0
+				return
+		else:
+			_wall_lost_timer = 0.0
+			_last_wall_point = wall_hit["position"]
+			climb_surface_normal = wall_hit["normal"].normalized()
+
+	var wall_right := Vector3.UP.cross(climb_surface_normal).normalized()
 
 	if wall_right.length() < 0.01:
 		wall_right = Vector3.RIGHT
 
-	var climb_direction := (
-		up_direction * climb_input.y +
-		wall_right * climb_input.x
+	var horizontal_motion := wall_right * climb_input.x * climb_horizontal_speed
+	var vertical_motion := Vector3.UP * climb_input.y * climb_speed
+
+	var desired_velocity := horizontal_motion + vertical_motion
+
+	# حفظ فاصله مناسب از دیوار؛ بدون کشیدن ناگهانی بازیکن به داخل سطح
+	var chest_position := global_position + Vector3.UP * climb_wall_check_height
+	var desired_chest_position := (
+		_last_wall_point +
+		climb_surface_normal * climb_attach_distance
 	)
 
-	climb_direction = climb_direction.limit_length(1.0)
+	var correction := desired_chest_position - chest_position
+	correction -= climb_surface_normal * correction.dot(climb_surface_normal)
 
-	velocity = climb_direction * climb_speed
+	desired_velocity += correction * 3.0
+	velocity = desired_velocity.limit_length(climb_speed)
 
 	stamina = maxf(
 		0.0,
 		stamina - climb_stamina_drain * delta
 	)
+	stamina_changed.emit(stamina)
 
-	# نگه داشتن شخصیت نزدیک سطح صعود
-	var target_position := (
-		global_position -
-		climb_surface_normal * 0.38
+	var face_direction := -climb_surface_normal
+	var desired_yaw := atan2(-face_direction.x, -face_direction.z)
+
+	visual_root.rotation.y = lerp_angle(
+		visual_root.rotation.y,
+		desired_yaw,
+		minf(turn_speed * delta, 1.0)
 	)
 
-	var correction := target_position - global_position
-	velocity += correction * 2.0
 
-	if climb_input.length() > 0.1:
-		var face_direction := -climb_surface_normal
-		var desired_yaw := atan2(
-			-face_direction.x,
-			-face_direction.z
-		)
+func _find_wall_ahead() -> Dictionary:
+	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw)).normalized()
 
-		visual_root.rotation.y = lerp_angle(
-			visual_root.rotation.y,
-			desired_yaw,
-			minf(turn_speed * delta, 1.0)
-		)
+	var origin := global_position + Vector3.UP * climb_wall_check_height
+	var destination := origin + forward * climb_wall_distance
 
-	stamina_changed.emit(stamina)
+	var query := PhysicsRayQueryParameters3D.create(origin, destination)
+	query.exclude = [get_rid()]
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+
+	if result.is_empty():
+		return {}
+
+	var normal: Vector3 = result["normal"]
+
+	if absf(normal.dot(Vector3.UP)) > 0.65:
+		return {}
+
+	return result
+
+
+func _check_current_wall() -> Dictionary:
+	var origin := global_position + Vector3.UP * climb_wall_check_height
+	var destination := origin - climb_surface_normal * climb_wall_distance
+
+	var query := PhysicsRayQueryParameters3D.create(origin, destination)
+	query.exclude = [get_rid()]
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+
+	if result.is_empty():
+		return {}
+
+	var normal: Vector3 = result["normal"]
+
+	if absf(normal.dot(Vector3.UP)) > 0.65:
+		return {}
+
+	return result
 
 
 func _climb_jump() -> void:
-	end_climbing()
-
-	velocity = (
-		climb_surface_normal * 3.0 +
-		Vector3.UP * jump_velocity * 0.8
+	var jump_direction := (
+		climb_surface_normal * 3.2 +
+		Vector3.UP * jump_velocity * 0.85
 	)
+
+	end_climbing()
+	velocity = jump_direction
+	jump_requested = false
 
 
 func set_climbing(
 	active: bool,
-	wall_normal: Vector3 = Vector3.FORWARD
+	wall_normal: Vector3 = Vector3.ZERO
 ) -> void:
 	if active:
 		begin_climbing(wall_normal)
@@ -393,6 +454,7 @@ func respawn() -> void:
 	sprinting = false
 	jump_requested = false
 	move_input = Vector2.ZERO
+	climb_input = Vector2.ZERO
 
 	health_changed.emit(health)
 	stamina_changed.emit(stamina)
@@ -404,16 +466,13 @@ func set_movement_locked(value: bool) -> void:
 	if value:
 		velocity = Vector3.ZERO
 		move_input = Vector2.ZERO
+		climb_input = Vector2.ZERO
 		sprinting = false
+		end_climbing()
 
 
 func refill_stamina(amount: float) -> void:
-	stamina = clampf(
-		stamina + amount,
-		0.0,
-		max_stamina
-	)
-
+	stamina = clampf(stamina + amount, 0.0, max_stamina)
 	stamina_changed.emit(stamina)
 
 
