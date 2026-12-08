@@ -1,3 +1,4 @@
+
 extends Node3D
 
 const ExplorerScript = preload("res://scripts/player.gd")
@@ -14,6 +15,7 @@ var first_person := false
 var look_finger := -1
 var last_look := Vector2.ZERO
 var joystick: TouchStick
+var touch_controls: Array[Control] = []
 var hud_layer: CanvasLayer
 var score_label: Label
 var mission_label: Label
@@ -34,15 +36,23 @@ var collectibles: Array[Node3D] = []
 var breakable_barriers: Array[StaticBody3D] = []
 var rope_routes: Array[Dictionary] = []
 var collected_ids: Array[String] = []
+var defeated_enemy_ids: Array[String] = []
 var axe_barrier_broken := false
 var rope_crossing_complete := false
 var flare_used := false
+var campaign_complete := false
 var attack_cooldown := 0.0
 var hazards: Array[Area3D] = []
 var materials := {}
 var stage_names := ["یخچال بیرونی", "دره شکاف‌ها", "غار آبی", "کشتی مدفون", "تالار زندانیان"]
 var mission_text := "راه ورود به کوه یخ را پیدا کن"
-var checkpoint_positions := [Vector3(0, 1, 9), Vector3(-18, 1, -65), Vector3(0, 1, -116), Vector3(18, 1, -153), Vector3(0, 1, -198)]
+var checkpoint_positions := [
+	Vector3(0.0, 1.0, 9.0),
+	Vector3(-18.0, 3.0, -65.0),
+	Vector3(0.0, 2.25, -116.0),
+	Vector3(18.0, 2.45, -153.0),
+	Vector3(0.0, 2.3, -198.0)
+]
 
 func _ready() -> void:
 	_setup_materials()
@@ -149,18 +159,15 @@ func _create_snow() -> void:
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	process.emission_box_extents = Vector3(42, 18, 145)
 	p.process_material = process
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.025
-	mesh.height = 0.05
-	var draw := MeshInstance3D.new()
-	draw.mesh = mesh
-	draw.material_override = materials.snow
-	p.draw_pass_1 = draw
+	var draw_mesh := SphereMesh.new()
+	draw_mesh.radius = 0.025
+	draw_mesh.height = 0.05
+	draw_mesh.material = materials.snow
+	p.draw_pass_1 = draw_mesh
 	p.position = Vector3(0, 10, -125)
 	add_child(p)
 
 func _create_campaign() -> void:
-	# A single connected mountain route, with distinct playable regions.
 	_add_platform(Vector3(34, 1.5, 34), Vector3(0, -0.75, 8), materials.snow, "OuterShelf")
 	_add_platform(Vector3(12, 1.2, 24), Vector3(0, -0.6, -20), materials.ice, "GlacierCauseway")
 	_add_platform(Vector3(8, 1.2, 9), Vector3(0, 0.2, -37), materials.blue, "CrackBridge")
@@ -208,8 +215,6 @@ func _add_platform(size_v: Vector3, pos: Vector3, material: Material, node_name:
 	return body
 
 func _create_route_connectors() -> void:
-	# Continuous collision-backed route between consecutive campaign platforms.
-	# The lower tunnel to prison hall gap is reserved for the rope traversal.
 	var route := [
 		{"p": Vector3(0, -0.75, 8), "top": 0.0},
 		{"p": Vector3(0, -0.6, -20), "top": 0.0},
@@ -242,14 +247,12 @@ func _create_route_connectors() -> void:
 		bridge.rotation.y = yaw
 
 func _create_escape_routes() -> void:
-	# Side ledges are connected to the main route by collision-backed walkways.
 	_add_platform(Vector3(4.0, 0.8, 10.0), Vector3(5.0, 0.45, -42.0), materials.blue, "RavineSideEscape")
 	_add_route_link(Vector3(0, 0.2, -37), 0.8, Vector3(5.0, 0.45, -42.0), 0.85, 3.4, "RavineEscapeEntry")
 	_add_route_link(Vector3(5.0, 0.45, -42.0), 0.85, Vector3(-5.0, 0.8, -47.0), 1.3, 3.4, "RavineEscapeExit")
 
 	_add_platform(Vector3(4.0, 0.8, 9.0), Vector3(-25.5, 1.35, -88.0), materials.ice, "CaveNorthEscape")
 	_add_route_link(Vector3(-18.0, 0.7, -84.0), 1.4, Vector3(-25.5, 1.35, -88.0), 1.75, 3.4, "CaveEscapeEntry")
-	# This ledge joins the existing hidden shelf and gives a safe retreat from the cave.
 
 	_add_platform(Vector3(4.0, 0.8, 10.0), Vector3(10.0, 0.9, -116.0), materials.blue, "LakeEastEscape")
 	_add_route_link(Vector3(0.0, 0.6, -116.0), 1.25, Vector3(10.0, 0.9, -116.0), 1.3, 3.4, "LakeEscapeLink")
@@ -290,7 +293,6 @@ func _create_cliff_walls() -> void:
 		var h := 15.0 + float((i * 7) % 6) * 3.5
 		_add_rock(Vector3(-25.0 - float(i % 3) * 2.0, h * 0.45, z), Vector3(9, h, 12), materials.rock)
 		_add_rock(Vector3(25.0 + float((i + 2) % 3) * 2.0, h * 0.5, z - 4), Vector3(10, h + 5, 13), materials.ice)
-	# Solid boundaries stop the player and creatures leaving the playable corridor.
 	_add_solid_boundary(Vector3(-35.5, 7.0, -125.0), Vector3(2.0, 14.0, 290.0), "WestCliffCollision")
 	_add_solid_boundary(Vector3(35.5, 7.0, -125.0), Vector3(2.0, 14.0, 290.0), "EastCliffCollision")
 	for i in range(24):
@@ -313,28 +315,15 @@ func _add_solid_boundary(pos: Vector3, size_v: Vector3, node_name: String) -> vo
 	add_child(body)
 
 func _create_ice_arches() -> void:
-	# نمای بیرونی کوه فقط از سازندهای طبیعی یخ و سنگ تشکیل می‌شود؛
-	# هیچ قوس معماری، ساختمان یا مجسمه‌ای در خط آسمان بیرونی قرار نمی‌گیرد.
 	for i in range(11):
 		var z := -8.0 - float(i) * 17.0
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := side * (13.0 + float(i % 3) * 2.0)
 		var height := 4.0 + float((i * 5) % 5) * 1.4
-		_add_rock(
-			Vector3(x, height * 0.5, z),
-			Vector3(1.2, height, 2.0),
-			materials.ice,
-			1
-		)
-		_add_rock(
-			Vector3(x + side * 1.1, height * 0.72, z - 1.8),
-			Vector3(1.8, 1.4, 2.4),
-			materials.blue
-		)
+		_add_rock(Vector3(x, height * 0.5, z), Vector3(1.2, height, 2.0), materials.ice, 1)
+		_add_rock(Vector3(x + side * 1.1, height * 0.72, z - 1.8), Vector3(1.8, 1.4, 2.4), materials.blue)
 
 func _create_subterranean_caverns() -> void:
-	# بقایای تمدن فقط درون فضاهای زیرزمینی دیده می‌شوند.
-	# پوسته‌ها و تزئینات زیر صرفاً بصری‌اند و برخورد یا مانع مسیر نمی‌سازند.
 	_add_cave_shell(Vector3(-8.0, 9.5, -100.0), Vector3(16.0, 10.0, 19.0))
 	_add_cave_shell(Vector3(10.0, 10.0, -158.0), Vector3(17.0, 11.0, 21.0))
 	_add_cave_shell(Vector3(0.0, 11.0, -222.0), Vector3(19.0, 12.0, 23.0))
@@ -428,14 +417,12 @@ func _add_ship_piece(parent: Node3D, size_v: Vector3, pos: Vector3, material: Ma
 	parent.add_child(m)
 
 func _create_hidden_route() -> void:
-	# Side ledge with a secret cache, reachable from the cave by a narrow shelf.
 	_add_platform(Vector3(3.5, 0.8, 14), Vector3(-27, 1.2, -91), materials.blue, "HiddenLedge")
 	_add_platform(Vector3(5, 0.8, 5), Vector3(-30, 2.0, -101), materials.snow, "HiddenCacheShelf")
 	_add_route_link(Vector3(-27, 1.2, -91), 1.6, Vector3(-30, 2.0, -101), 2.4, 2.8, "HiddenCacheBridge")
 	_add_rock(Vector3(-31, 3.0, -101), Vector3(1.1, 1.8, 0.8), materials.gold)
 
 func _create_tool_challenges() -> void:
-	# Axe barrier blocks the direct route from the frozen lake to the ship.
 	var barrier := StaticBody3D.new()
 	barrier.name = "BreakableIceWall"
 	barrier.position = Vector3(8.0, 1.8, -128.0)
@@ -452,7 +439,6 @@ func _create_tool_challenges() -> void:
 	barrier.add_child(wall_collision)
 	add_child(barrier)
 	breakable_barriers.append(barrier)
-	# Two rope anchors span the gap between the lower tunnel and prison hall.
 	_add_rope_anchor(Vector3(9.0, 1.4, -180.0), Vector3(0.0, 1.4, -195.0))
 
 func _add_rope_anchor(from_pos: Vector3, to_pos: Vector3) -> void:
@@ -484,6 +470,8 @@ func _add_rope_anchor(from_pos: Vector3, to_pos: Vector3) -> void:
 	rope_routes.append({"from": from_pos, "to": to_pos, "used": false})
 
 func _objective_status() -> String:
+	if campaign_complete:
+		return "فصل اول کامل شد؛ راز کوه یخ کشف شد"
 	match stage:
 		1: return "به دروازه دره شکاف‌ها برس"
 		2: return "ورودی غار آبی را پیدا کن"
@@ -646,6 +634,9 @@ func _on_gate_entered(body: Node3D, gate: Area3D) -> void:
 			_show_hint("دروازه نهایی باز شد؛ فصل نخست ماجراجویی کامل شد!")
 			mission_text = "فصل اول کامل شد — به تالار مرکزی رسیدی"
 			stage = 5
+			campaign_complete = true
+			player.checkpoint = checkpoint_positions[4]
+			_save_progress()
 		else:
 			stage = maxi(stage, required + 1)
 			player.checkpoint = checkpoint_positions[mini(stage - 1, checkpoint_positions.size() - 1)]
@@ -669,7 +660,10 @@ func _gate_requirement_met(required: int) -> bool:
 
 func _final_guardians_cleared() -> bool:
 	for beast in enemies:
-		if is_instance_valid(beast) and beast.global_position.z < -205.0:
+		if not is_instance_valid(beast):
+			continue
+		var enemy_id := str(beast.get_meta("enemy_id", ""))
+		if beast.global_position.z < -205.0 and not defeated_enemy_ids.has(enemy_id):
 			return false
 	return true
 
@@ -698,9 +692,11 @@ func _create_beasts() -> void:
 	_create_beast(Vector3(4, 1.5, -238), 4.2)
 
 func _create_beast(pos: Vector3, speed: float) -> void:
-	var beast := IceBeast.new()
+	var beast := BeastScript.new() as IceBeast
 	beast.position = pos
 	beast.speed = speed
+	var enemy_id := "beast_%d_%d_%d" % [roundi(pos.x * 10.0), roundi(pos.y * 10.0), roundi(pos.z * 10.0)]
+	beast.set_meta("enemy_id", enemy_id)
 	add_child(beast)
 	enemies.append(beast)
 
@@ -710,8 +706,8 @@ func _assign_beast_targets() -> void:
 			beast.target = player
 
 func _create_player() -> void:
-	player = IceExplorer.new()
-	player.position = Vector3(0, 1, 9)
+	player = ExplorerScript.new() as IceExplorer
+	player.position = Vector3(0.0, 1.0, 9.0)
 	player.checkpoint = player.position
 	add_child(player)
 
@@ -786,6 +782,7 @@ func _create_interface() -> void:
 	joystick.anchor_bottom = 1.0
 	root.add_child(joystick)
 	joystick.changed.connect(_on_joystick_changed)
+	touch_controls.append(joystick)
 	_add_button(root, "پرش", Vector2(-112, -118), Vector2(88, 88), true, "jump")
 	_add_button(root, "دویدن", Vector2(-210, -92), Vector2(78, 58), true, "sprint")
 	_add_button(root, "نما", Vector2(-112, -220), Vector2(78, 58), true, "view")
@@ -815,9 +812,11 @@ func _add_button(parent: Control, caption: String, offset_pos: Vector2, size_v: 
 	b.offset_top = offset_pos.y
 	b.offset_bottom = offset_pos.y + size_v.y
 	b.modulate = Color(0.82, 0.94, 1.0, 0.82)
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.button_down.connect(_button_down.bind(action))
 	b.button_up.connect(_button_up.bind(action))
 	parent.add_child(b)
+	touch_controls.append(b)
 
 func _button_down(action: String) -> void:
 	match action:
@@ -836,7 +835,6 @@ func _button_up(action: String) -> void:
 func _use_equipped_tool() -> void:
 	if not is_instance_valid(player):
 		return
-	# Context-sensitive tool use: axe barrier, rope route, then flare.
 	if gear.ice_axe:
 		for barrier in breakable_barriers:
 			if is_instance_valid(barrier) and player.global_position.distance_to(barrier.global_position) <= 3.8:
@@ -885,6 +883,7 @@ func _on_rope_route_finished() -> void:
 	if is_instance_valid(player):
 		player.set_physics_process(true)
 		player.velocity = Vector3.ZERO
+		player.checkpoint = checkpoint_positions[4]
 	rope_crossing_complete = true
 	mission_text = "از شکاف عبور کردی؛ به زندان باستانی برو"
 	_show_hint("عبور با طناب موفق بود؛ مسیر ادامه باز شد")
@@ -908,6 +907,9 @@ func _attack_nearby_beast() -> void:
 	var defeated := nearest.hit()
 	attack_cooldown = 0.65
 	if defeated:
+		var enemy_id := str(nearest.get_meta("enemy_id", ""))
+		if not enemy_id.is_empty() and not defeated_enemy_ids.has(enemy_id):
+			defeated_enemy_ids.append(enemy_id)
 		score += 200
 		_show_hint("هیولا شکست خورد؛ امتیاز مبارزه دریافت شد")
 	else:
@@ -935,9 +937,15 @@ func _input(event: InputEvent) -> void:
 		if is_instance_valid(player):
 			player.sprinting = false
 	elif event is InputEventScreenTouch:
-		if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
-			look_finger = event.index
-			last_look = event.position
+		if event.pressed:
+			var over_ui := false
+			for control in touch_controls:
+				if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(event.position):
+					over_ui = true
+					break
+			if not over_ui and event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and look_finger == -1:
+				look_finger = event.index
+				last_look = event.position
 		elif not event.pressed and event.index == look_finger:
 			look_finger = -1
 	elif event is InputEventScreenDrag and event.index == look_finger:
@@ -1000,9 +1008,11 @@ func _save_progress() -> void:
 	cfg.set_value("progress", "coins", coins)
 	cfg.set_value("progress", "relics", relics)
 	cfg.set_value("progress", "collected_ids", collected_ids)
+	cfg.set_value("progress", "defeated_enemy_ids", defeated_enemy_ids)
 	cfg.set_value("progress", "axe_barrier_broken", axe_barrier_broken)
 	cfg.set_value("progress", "rope_crossing_complete", rope_crossing_complete)
 	cfg.set_value("progress", "flare_used", flare_used)
+	cfg.set_value("progress", "campaign_complete", campaign_complete)
 	cfg.set_value("gear", "ice_axe", gear.ice_axe)
 	cfg.set_value("gear", "rope", gear.rope)
 	cfg.set_value("gear", "flare", gear.flare)
@@ -1016,20 +1026,34 @@ func _load_progress() -> void:
 	score = int(cfg.get_value("progress", "score", 0))
 	coins = int(cfg.get_value("progress", "coins", 0))
 	relics = int(cfg.get_value("progress", "relics", 0))
-	collected_ids.assign(cfg.get_value("progress", "collected_ids", []))
+	collected_ids.clear()
+	for value in cfg.get_value("progress", "collected_ids", []):
+		collected_ids.append(str(value))
+	defeated_enemy_ids.clear()
+	for value in cfg.get_value("progress", "defeated_enemy_ids", []):
+		defeated_enemy_ids.append(str(value))
 	axe_barrier_broken = bool(cfg.get_value("progress", "axe_barrier_broken", false))
 	rope_crossing_complete = bool(cfg.get_value("progress", "rope_crossing_complete", false))
 	flare_used = bool(cfg.get_value("progress", "flare_used", false))
+	campaign_complete = bool(cfg.get_value("progress", "campaign_complete", false))
+	if rope_crossing_complete and not rope_routes.is_empty():
+		rope_routes[0]["used"] = true
 	gear.ice_axe = bool(cfg.get_value("gear", "ice_axe", false))
 	gear.rope = bool(cfg.get_value("gear", "rope", false))
 	gear.flare = bool(cfg.get_value("gear", "flare", false))
-	mission_text = _mission_for_stage(stage)
+	mission_text = "فصل اول کامل شد — به تالار مرکزی رسیدی" if campaign_complete else _mission_for_stage(stage)
 	if stage > 1:
-		player.checkpoint = checkpoint_positions[stage - 1]
+		var checkpoint_index := stage - 1
+		if rope_crossing_complete and stage >= 4:
+			checkpoint_index = 4
+		player.checkpoint = checkpoint_positions[checkpoint_index]
 		player.global_position = player.checkpoint
 	for item in collectibles:
 		if is_instance_valid(item) and collected_ids.has(str(item.get_meta("pickup_id", ""))):
 			item.queue_free()
+	for beast in enemies:
+		if is_instance_valid(beast) and defeated_enemy_ids.has(str(beast.get_meta("enemy_id", ""))):
+			beast.queue_free()
 	if axe_barrier_broken:
 		for barrier in breakable_barriers:
 			if is_instance_valid(barrier):
@@ -1041,10 +1065,12 @@ class TouchStick extends Control:
 	var finger := -1
 	var active := false
 	var radius := 62.0
+
 	func _ready() -> void:
 		custom_minimum_size = Vector2(156, 156)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		queue_redraw()
+
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventScreenTouch:
 			if event.pressed and not active:
@@ -1059,12 +1085,13 @@ class TouchStick extends Control:
 				queue_redraw()
 		elif event is InputEventScreenDrag and active and event.index == finger:
 			_update_stick(event.position)
+
 	func _update_stick(screen_pos: Vector2) -> void:
-		# Control GUI events are already expressed in this Control's local space.
 		var delta := screen_pos - size * 0.5
 		value = Vector2(delta.x, -delta.y).limit_length(radius) / radius
 		changed.emit(value)
 		queue_redraw()
+
 	func _draw() -> void:
 		var center := size * 0.5
 		draw_circle(center, radius, Color(0.72, 0.9, 1.0, 0.16))
