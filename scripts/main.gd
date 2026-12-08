@@ -1,201 +1,356 @@
 
 extends Node3D
 
+# ICE GAME - playable prototype
+# Godot 4.6 | Keyboard + Android touch controls
+
 var player: CharacterBody3D
 var camera: Camera3D
-var jump_was_down := false
+var hud_label: Label
 var score := 0
+var jump_was_down := false
+
+var touch_left := false
+var touch_right := false
+var touch_forward := false
+var touch_back := false
+var touch_jump := false
 
 const MOVE_SPEED := 7.0
 const JUMP_FORCE := 8.5
 const GRAVITY := 22.0
+const RESPAWN_Y := -12.0
 
-func _ready():
+const SNOW_WHITE := Color(0.88, 0.96, 1.0)
+
+
+func _ready() -> void:
 	create_environment()
 	create_level()
 	create_penguin()
 	create_camera()
 	create_hud()
+	create_touch_controls()
 
-func make_material(color: Color, metallic := 0.0):
-	var mat = StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = metallic
-	mat.roughness = 0.35
-	return mat
 
-func add_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color):
-	var mesh_instance = MeshInstance3D.new()
-	var mesh = BoxMesh.new()
-	mesh.size = size
-	mesh_instance.mesh = mesh
-	mesh_instance.position = pos
-	mesh_instance.material_override = make_material(color)
-	parent.add_child(mesh_instance)
-	return mesh_instance
+func make_material(color: Color, metallic: float = 0.0, roughness: float = 0.75) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
 
-func add_sphere(parent: Node3D, radius: float, pos: Vector3, scale_value: Vector3, color: Color):
-	var obj = MeshInstance3D.new()
-	var mesh = SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	obj.mesh = mesh
-	obj.position = pos
-	obj.scale = scale_value
-	obj.material_override = make_material(color)
-	parent.add_child(obj)
-	return obj
 
-func create_environment():
-	var world = WorldEnvironment.new()
-	var env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.38, 0.72, 0.88)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.72, 0.84, 1.0)
-	env.ambient_light_energy = 0.8
-	world.environment = env
+func create_environment() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.10, 0.28, 0.48)
+	sky_material.sky_horizon_color = Color(0.62, 0.82, 0.94)
+	sky_material.ground_bottom_color = Color(0.12, 0.22, 0.30)
+	sky_material.ground_horizon_color = Color(0.55, 0.72, 0.82)
+	sky.sky_material = sky_material
+
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.65, 0.78, 0.9)
+	environment.ambient_light_energy = 0.8
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment = environment
 	add_child(world)
 
-	var sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -30, 0)
-	sun.light_energy = 1.3
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
 	add_child(sun)
 
-func create_level():
-	add_box(
-		self,
-		Vector3(100, 1, 100),
-		Vector3(0, -0.5, 0),
-		Color(0.72, 0.91, 1.0)
-	)
 
-	var ice = Color(0.45, 0.82, 0.96)
+func add_solid_box(parent: Node3D, box_size: Vector3, position: Vector3, material: Material, name_text: String = "IcePlatform") -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = name_text
+	body.position = position
 
-	add_box(self, Vector3(7, 0.7, 7), Vector3(0, 0.5, -9), ice)
-	add_box(self, Vector3(6, 0.7, 6), Vector3(3, 1.7, -17), Color(0.55, 0.88, 1))
-	add_box(self, Vector3(6, 0.7, 6), Vector3(-2, 2.9, -25), ice)
-	add_box(self, Vector3(7, 0.7, 7), Vector3(3, 4.1, -34), Color(0.55, 0.88, 1))
-	add_box(self, Vector3(9, 0.7, 9), Vector3(0, 5.3, -44), ice)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = box_size
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
 
-	# Decorative ice formations
-	for i in range(12):
-		var x = -18.0 + float(i) * 3.3
-		add_box(
-			self,
-			Vector3(1.2, 2.0 + float(i % 3), 1.2),
-			Vector3(x, 1.0, -20.0 - float(i % 4) * 5.0),
-			Color(0.35, 0.72, 0.9)
-		)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box_size
+	collision.shape = shape
+	body.add_child(collision)
 
-func create_penguin():
+	parent.add_child(body)
+	return body
+
+
+func create_level() -> void:
+	var ice_material := make_material(Color(0.42, 0.76, 0.91), 0.12, 0.32)
+	var pale_ice := make_material(Color(0.72, 0.91, 0.98), 0.05, 0.38)
+	var snow_material := make_material(SNOW_WHITE, 0.0, 0.9)
+
+	add_solid_box(self, Vector3(30.0, 1.0, 36.0), Vector3(0.0, -0.5, 0.0), snow_material, "StartingGround")
+
+	add_solid_box(self, Vector3(5.0, 1.0, 5.0), Vector3(0.0, 0.0, -19.0), ice_material)
+	add_solid_box(self, Vector3(4.5, 1.0, 4.5), Vector3(4.5, 0.8, -25.0), pale_ice)
+	add_solid_box(self, Vector3(4.5, 1.0, 4.5), Vector3(0.0, 1.6, -31.0), ice_material)
+	add_solid_box(self, Vector3(5.0, 1.0, 5.0), Vector3(-4.5, 2.2, -37.0), pale_ice)
+	add_solid_box(self, Vector3(7.0, 1.0, 7.0), Vector3(0.0, 2.2, -45.0), ice_material, "CrystalLanding")
+
+	add_solid_box(self, Vector3(1.2, 4.0, 1.2), Vector3(-8.0, 1.5, -5.0), pale_ice, "IcePillar")
+	add_solid_box(self, Vector3(1.2, 5.0, 1.2), Vector3(8.0, 2.0, -10.0), ice_material, "IcePillar")
+
+	create_crystal(Vector3(0.0, 1.1, -8.0))
+	create_crystal(Vector3(0.0, 1.2, -18.0))
+	create_crystal(Vector3(4.5, 2.0, -25.0))
+	create_crystal(Vector3(0.0, 2.8, -31.0))
+	create_crystal(Vector3(-4.5, 3.4, -37.0))
+	create_crystal(Vector3(0.0, 3.5, -45.0))
+
+
+func create_crystal(position: Vector3) -> void:
+	var crystal := Area3D.new()
+	crystal.name = "ICE_Crystal"
+	crystal.position = position
+	crystal.set_meta("collected", false)
+
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(0.65, 1.0, 0.65)
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = make_material(Color(0.18, 0.92, 1.0), 0.25, 0.2)
+	crystal.add_child(mesh_instance)
+
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.85
+	collision.shape = shape
+	crystal.add_child(collision)
+
+	crystal.body_entered.connect(_on_crystal_body_entered.bind(crystal))
+	add_child(crystal)
+
+
+func _on_crystal_body_entered(body: Node3D, crystal: Area3D) -> void:
+	if body == player and not bool(crystal.get_meta("collected", false)):
+		crystal.set_meta("collected", true)
+		score += 1
+		update_hud()
+		crystal.queue_free()
+
+
+func create_penguin() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Penguin"
-	player.position = Vector3(0, 1.2, 2)
+	player.position = Vector3(0.0, 0.1, 5.0)
+	player.floor_snap_length = 0.25
+
+	var capsule := CollisionShape3D.new()
+	var capsule_shape := CapsuleShape3D.new()
+	capsule_shape.radius = 0.48
+	capsule_shape.height = 2.2
+	capsule.shape = capsule_shape
+	capsule.position.y = 1.1
+	player.add_child(capsule)
+
+	var black := make_material(Color(0.025, 0.035, 0.05), 0.0, 0.42)
+	var white := make_material(Color(0.94, 0.97, 1.0), 0.0, 0.55)
+	var orange := make_material(Color(1.0, 0.38, 0.045), 0.0, 0.5)
+
+	add_sphere(player, Vector3(0.0, 1.05, 0.0), Vector3(0.72, 0.95, 0.58), black)
+	add_sphere(player, Vector3(0.0, 0.98, -0.48), Vector3(0.48, 0.72, 0.16), white)
+	add_sphere(player, Vector3(0.0, 1.92, -0.03), Vector3(0.52, 0.52, 0.5), black)
+
+	add_sphere(player, Vector3(-0.19, 2.02, -0.46), Vector3(0.095, 0.11, 0.055), white)
+	add_sphere(player, Vector3(0.19, 2.02, -0.46), Vector3(0.095, 0.11, 0.055), white)
+	add_sphere(player, Vector3(-0.19, 2.02, -0.515), Vector3(0.042, 0.055, 0.025), black)
+	add_sphere(player, Vector3(0.19, 2.02, -0.515), Vector3(0.042, 0.055, 0.025), black)
+
+	add_sphere(player, Vector3(0.0, 1.86, -0.62), Vector3(0.19, 0.12, 0.24), orange)
+	add_sphere(player, Vector3(-0.66, 1.12, 0.0), Vector3(0.18, 0.62, 0.28), black)
+	add_sphere(player, Vector3(0.66, 1.12, 0.0), Vector3(0.18, 0.62, 0.28), black)
+	add_sphere(player, Vector3(-0.28, 0.18, -0.12), Vector3(0.28, 0.13, 0.42), orange)
+	add_sphere(player, Vector3(0.28, 0.18, -0.12), Vector3(0.28, 0.13, 0.42), orange)
+
 	add_child(player)
 
-	var capsule = CapsuleShape3D.new()
-	capsule.radius = 0.42
-	capsule.height = 1.6
 
-	var collision = CollisionShape3D.new()
-	collision.shape = capsule
-	collision.position.y = 0.8
-	player.add_child(collision)
+func add_sphere(parent: Node3D, position: Vector3, scale_value: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	instance.mesh = mesh
+	instance.position = position
+	instance.scale = scale_value
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
 
-	var body = Node3D.new()
-	body.name = "PenguinModel"
-	player.add_child(body)
 
-	# Black body
-	add_sphere(body, 0.55, Vector3(0, 0.85, 0), Vector3(0.85, 1.25, 0.72), Color(0.035, 0.055, 0.075))
-
-	# White belly
-	add_sphere(body, 0.48, Vector3(0, 0.78, -0.30), Vector3(0.82, 1.05, 0.45), Color(0.96, 0.98, 1))
-
-	# Head
-	add_sphere(body, 0.43, Vector3(0, 1.65, -0.03), Vector3(1, 0.95, 0.95), Color(0.025, 0.04, 0.06))
-
-	# Eyes
-	add_sphere(body, 0.065, Vector3(-0.17, 1.72, -0.42), Vector3.ONE, Color.WHITE)
-	add_sphere(body, 0.065, Vector3(0.17, 1.72, -0.42), Vector3.ONE, Color.WHITE)
-
-	add_sphere(body, 0.03, Vector3(-0.17, 1.72, -0.475), Vector3.ONE, Color.BLACK)
-	add_sphere(body, 0.03, Vector3(0.17, 1.72, -0.475), Vector3.ONE, Color.BLACK)
-
-	# Orange beak
-	add_sphere(body, 0.14, Vector3(0, 1.48, -0.51), Vector3(1.2, 0.65, 1.2), Color(1, 0.42, 0.04))
-
-	# Wings
-	add_sphere(body, 0.22, Vector3(-0.52, 0.95, 0), Vector3(0.55, 1.8, 0.65), Color(0.025, 0.04, 0.06))
-	add_sphere(body, 0.22, Vector3(0.52, 0.95, 0), Vector3(0.55, 1.8, 0.65), Color(0.025, 0.04, 0.06))
-
-	# Feet
-	add_sphere(body, 0.17, Vector3(-0.25, 0.12, -0.18), Vector3(1.3, 0.45, 1.7), Color(1, 0.38, 0.02))
-	add_sphere(body, 0.17, Vector3(0.25, 0.12, -0.18), Vector3(1.3, 0.45, 1.7), Color(1, 0.38, 0.02))
-
-func create_camera():
+func create_camera() -> void:
 	camera = Camera3D.new()
-	camera.name = "FollowCamera"
+	camera.name = "ThirdPersonCamera"
 	camera.current = true
-	camera.fov = 72
+	camera.fov = 72.0
+	camera.position = player.global_position + Vector3(0.0, 4.5, 8.5)
 	add_child(camera)
-	camera.position = Vector3(0, 4.5, 8)
-	camera.look_at(player.global_position, Vector3.UP)
+	camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
 
-func create_hud():
-	var layer = CanvasLayer.new()
+
+func create_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
 	add_child(layer)
 
-	var label = Label.new()
-	label.text = "ICE GAME   |   ICE: 0"
-	label.position = Vector2(25, 22)
-	label.add_theme_font_size_override("font_size", 25)
-	label.add_theme_color_override("font_color", Color.WHITE)
-	layer.add_child(label)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(18.0, 18.0)
+	panel.custom_minimum_size = Vector2(210.0, 54.0)
+	layer.add_child(panel)
 
-func _physics_process(delta):
+	hud_label = Label.new()
+	hud_label.text = "ICE GAME   |   ICE: 0"
+	hud_label.add_theme_font_size_override("font_size", 22)
+	hud_label.add_theme_color_override("font_color", Color(0.04, 0.16, 0.24))
+	panel.add_child(hud_label)
+
+
+func update_hud() -> void:
+	if hud_label != null:
+		hud_label.text = "ICE GAME   |   ICE: " + str(score)
+
+
+func create_touch_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "TouchControls"
+	layer.layer = 2
+	add_child(layer)
+
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	layer.add_child(root)
+
+	make_touch_button(root, "◀", Vector2(28, -150), Vector2(88, 88), "left")
+	make_touch_button(root, "▶", Vector2(212, -150), Vector2(88, 88), "right")
+	make_touch_button(root, "▲", Vector2(120, -242), Vector2(88, 88), "forward")
+	make_touch_button(root, "▼", Vector2(120, -58), Vector2(88, 88), "back")
+	make_touch_button(root, "JUMP", Vector2(-132, -150), Vector2(112, 112), "jump", true)
+
+
+func make_touch_button(parent: Control, caption: String, offset_position: Vector2, button_size: Vector2, action_name: String, right_side: bool = false) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = button_size
+	button.size = button_size
+	button.add_theme_font_size_override("font_size", 25 if action_name != "jump" else 20)
+	button.modulate = Color(1.0, 1.0, 1.0, 0.78)
+
+	if right_side:
+		button.anchor_left = 1.0
+		button.anchor_right = 1.0
+		button.anchor_top = 1.0
+		button.anchor_bottom = 1.0
+		button.offset_left = offset_position.x
+		button.offset_right = offset_position.x + button_size.x
+		button.offset_top = offset_position.y
+		button.offset_bottom = offset_position.y + button_size.y
+	else:
+		button.anchor_left = 0.0
+		button.anchor_right = 0.0
+		button.anchor_top = 1.0
+		button.anchor_bottom = 1.0
+		button.offset_left = offset_position.x
+		button.offset_right = offset_position.x + button_size.x
+		button.offset_top = offset_position.y
+		button.offset_bottom = offset_position.y + button_size.y
+
+	button.button_down.connect(_on_touch_button_down.bind(action_name))
+	button.button_up.connect(_on_touch_button_up.bind(action_name))
+	parent.add_child(button)
+
+
+func _on_touch_button_down(action_name: String) -> void:
+	match action_name:
+		"left":
+			touch_left = true
+		"right":
+			touch_right = true
+		"forward":
+			touch_forward = true
+		"back":
+			touch_back = true
+		"jump":
+			touch_jump = true
+
+
+func _on_touch_button_up(action_name: String) -> void:
+	match action_name:
+		"left":
+			touch_left = false
+		"right":
+			touch_right = false
+		"forward":
+			touch_forward = false
+		"back":
+			touch_back = false
+		"jump":
+			touch_jump = false
+
+
+func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 
-	var direction = Vector3.ZERO
+	var input_x := 0.0
+	var input_z := 0.0
 
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		direction.z -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		direction.z += 1
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		direction.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		direction.x += 1
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or touch_left:
+		input_x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or touch_right:
+		input_x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or touch_forward:
+		input_z -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or touch_back:
+		input_z += 1.0
 
-	direction = direction.normalized()
+	var movement := Vector3(input_x, 0.0, input_z)
+	if movement.length() > 1.0:
+		movement = movement.normalized()
 
-	if direction.length() > 0:
-		player.velocity.x = direction.x * MOVE_SPEED
-		player.velocity.z = direction.z * MOVE_SPEED
-	else:
-		player.velocity.x = move_toward(player.velocity.x, 0, MOVE_SPEED * delta)
-		player.velocity.z = move_toward(player.velocity.z, 0, MOVE_SPEED * delta)
+	player.velocity.x = movement.x * MOVE_SPEED
+	player.velocity.z = movement.z * MOVE_SPEED
 
 	if not player.is_on_floor():
 		player.velocity.y -= GRAVITY * delta
+	else:
+		if player.velocity.y < 0.0:
+			player.velocity.y = 0.0
 
-	var jump_down = Input.is_key_pressed(KEY_SPACE)
-
+	var jump_down := Input.is_key_pressed(KEY_SPACE) or touch_jump
 	if jump_down and not jump_was_down and player.is_on_floor():
 		player.velocity.y = JUMP_FORCE
 
 	jump_was_down = jump_down
-
 	player.move_and_slide()
 
-	if player.position.y < -10:
-		player.position = Vector3(0, 2, 2)
+	if player.global_position.y < RESPAWN_Y:
+		player.global_position = Vector3(0.0, 0.1, 5.0)
 		player.velocity = Vector3.ZERO
 
-func _process(delta):
-	if camera != null and player != null:
-		var target = player.global_position + Vector3(0, 4.2, 7.5)
-		camera.global_position = camera.global_position.lerp(target, delta * 4.0)
-		camera.
+
+func _process(delta: float) -> void:
+	if camera == null or player == null:
+		return
+
+	var target_position := player.global_position + Vector3(0.0, 4.5, 8.5)
+	camera.global_position = camera.global_position.lerp(target_position, min(delta * 5.0, 1.0))
+	camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
