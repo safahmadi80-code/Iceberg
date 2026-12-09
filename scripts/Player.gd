@@ -272,7 +272,8 @@ func try_begin_climbing() -> bool:
 	if wall_hit.is_empty():
 		return false
 
-	begin_climbing(wall_hit["normal"])
+	_last_wall_point = wall_hit["position"]
+begin_climbing(wall_hit["normal"])
 	return is_climbing
 
 
