@@ -3,8 +3,8 @@ config_version=5
 [application]
 
 config/name="ICE GAME"
-run/main_scene="res://scenes/Main.tscn"
 
+run/main_scene="res://scenes/main.tscn"
 [display]
 
 window/size/viewport_width=1280
