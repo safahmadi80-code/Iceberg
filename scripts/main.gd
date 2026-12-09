@@ -45,21 +45,21 @@ var mission_text := "راه ورود به کوه یخ را پیدا کن"
 var checkpoint_positions := [Vector3(0, 1, 9), Vector3(-18, 1, -65), Vector3(0, 1, -116), Vector3(18, 1, -153), Vector3(0, 1, -198)]
 
 func _ready() -> void:
-	_setup_materials()
-	_create_environment()
-	_create_campaign()
-	_create_player()
-	_assign_beast_targets()
-	_create_camera()
-	_create_interface()
-	_load_progress()
-_update_hud()
-	_show_hint("به ICE GAME خوش آمدی؛ مسیر کوه یخی را کشف کن")
+	    _setup_materials()
+    	_create_environment()
+    	_create_campaign()
+    	_create_player()
+    	_assign_beast_targets()
+    	_create_camera()
+    	_create_interface()
+    	_load_progress()
+        _update_hud()
+    	_show_hint("به ICE GAME خوش آمدی؛ مسیر کوه یخی را کشف کن")
 
 func _process(delta: float) -> void:
 	if player == null:
 		return
-_update_camera(delta)
+    _update_camera(delta)
 	hint_time = maxf(0.0, hint_time - delta)
 	if hint_time == 0.0 and hint_label:
 		hint_label.text = ""
