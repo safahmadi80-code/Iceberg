@@ -94,7 +94,7 @@ func hit() -> bool:
 		queue_free()
 		return true
 
-	stun()
+	stun(0.8)
 	return false
 
 
