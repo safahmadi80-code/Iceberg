@@ -53,12 +53,13 @@ func _ready() -> void:
 	_create_camera()
 	_create_interface()
 	_load_progress()
-	_update_hud()
+_update_hud()
 	_show_hint("به ICE GAME خوش آمدی؛ مسیر کوه یخی را کشف کن")
 
 func _process(delta: float) -> void:
 	if player == null:
 		return
+_update_camera(delta)
 	hint_time = maxf(0.0, hint_time - delta)
 	if hint_time == 0.0 and hint_label:
 		hint_label.text = ""
