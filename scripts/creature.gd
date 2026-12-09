@@ -87,18 +87,15 @@ func stun(seconds: float) -> void:
 	velocity.z = 0.0
 
 
-func hit() -> void:
-	if _is_dead:
-		return
-
+func hit() -> bool:
 	health -= 1
 
 	if health <= 0:
-		_is_dead = true
 		queue_free()
-		return
+		return true
 
-	stun(0.45)
+	stun()
+	return false
 
 
 func _physics_process(delta: float) -> void:
