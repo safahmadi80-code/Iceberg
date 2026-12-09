@@ -57,21 +57,23 @@ func _ready() -> void:
     _show_hint("به ICE GAME خوش آمدی؛ مسیر کوه یخی را کشف کن")
 
 
+
 func _process(delta: float) -> void:
-	if player == null:
-		return
+    if player == null:
+        return
     _update_camera(delta)
-	hint_time = maxf(0.0, hint_time - delta)
-	if hint_time == 0.0 and hint_label:
-		hint_label.text = ""
-	for item in collectibles:
-		if is_instance_valid(item):
-			item.rotate_y(delta * 1.0)
-	if player.global_position.y < GRAVITY_FALL_LIMIT:
-		player.respawn()
-		_show_hint("از آخرین اردوگاه امن دوباره شروع کردی")
-	attack_cooldown = maxf(0.0, attack_cooldown - delta)
-	_update_hud()
+    hint_time = maxf(0.0, hint_time - delta)
+    if hint_time == 0.0 and hint_label:
+        hint_label.text = ""
+    for item in collectibles:
+        if is_instance_valid(item):
+            item.rotate_y(delta * 1.0)
+    if player.global_position.y < GRAVITY_FALL_LIMIT:
+        player.respawn()
+        _show_hint("از آخرین اردوگاه امن دوباره شروع کردی")
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    _update_hud()
+
 
 func _physics_process(_delta: float) -> void:
 	# Physics space queries for the camera must run during the physics frame.
