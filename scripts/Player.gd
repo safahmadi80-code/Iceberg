@@ -8,6 +8,7 @@ class_name IceExplorer
 signal health_changed(value: int)
 signal stamina_changed(value: float)
 signal climbing_changed(active: bool)
+signal climb_attempt_failed
 
 @export_group("Movement")
 @export var walk_speed: float = 4.2
@@ -51,6 +52,7 @@ var jump_requested: bool = false
 var is_climbing: bool = false
 var climb_surface_normal: Vector3 = Vector3.FORWARD
 var movement_locked: bool = false
+var climb_toggle_requested: bool = false
 
 var visual_root: Node3D
 var body_mesh: MeshInstance3D
@@ -63,6 +65,8 @@ var _last_wall_point: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	max_health = maxi(1, max_health)
+	max_stamina = maxf(1.0, max_stamina)
 	health = max_health
 	stamina = max_stamina
 
@@ -76,8 +80,16 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if movement_locked:
+		climb_toggle_requested = false
 		velocity = Vector3.ZERO
 		return
+
+	if climb_toggle_requested:
+		climb_toggle_requested = false
+		if is_climbing:
+			end_climbing()
+		elif not try_begin_climbing():
+			climb_attempt_failed.emit()
 
 	if is_climbing:
 		_process_climbing(delta)
@@ -135,7 +147,7 @@ func _create_character_visuals() -> void:
 	head_mesh.mesh = head
 	head_mesh.material_override = head_material
 	head_mesh.position = Vector3(0.0, 1.65, 0.0)
-	visual_root.add_child(head_mesh)
+	visual_root.add_child(head)
 
 	var backpack_material := StandardMaterial3D.new()
 	backpack_material.albedo_color = Color(0.09, 0.12, 0.14)
@@ -160,6 +172,10 @@ func request_jump() -> void:
 		jump_requested = true
 
 
+func request_climb_toggle() -> void:
+	climb_toggle_requested = true
+
+
 func _process_normal_movement(delta: float) -> void:
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
@@ -174,6 +190,7 @@ func _process_normal_movement(delta: float) -> void:
 	if sprinting and stamina > 1.0 and direction.length() > 0.1:
 		target_speed = sprint_speed
 		stamina = maxf(0.0, stamina - sprint_stamina_drain * delta)
+		stamina_changed.emit(stamina)
 
 	var target_velocity := direction * target_speed
 	var control := acceleration
@@ -223,7 +240,7 @@ func _update_stamina(delta: float) -> void:
 	if is_climbing:
 		return
 
-	if sprinting and move_input.length() > 0.1 and stamina > 0.0:
+	if sprinting and move_input.length() > 0.1 and stamina > 1.0:
 		return
 
 	stamina = minf(max_stamina, stamina + stamina_regen * delta)
@@ -238,20 +255,31 @@ func begin_climbing(
 	if is_climbing or stamina <= 1.0 or movement_locked:
 		return
 
-	var normal := wall_normal
-
-	if normal.length() < 0.01:
-		var wall_hit := _find_wall_ahead()
-		if wall_hit.is_empty():
-			return
-		normal = wall_hit["normal"]
-		_last_wall_point = wall_hit["position"]
+	var wall_hit: Dictionary = {}
+	if wall_normal.length() < 0.01:
+		wall_hit = _find_wall_ahead()
 	else:
-		normal = normal.normalized()
+		var supplied_normal := wall_normal.normalized()
+		var ray_origin := global_position + Vector3.UP * climb_wall_check_height
+		var query := PhysicsRayQueryParameters3D.create(
+			ray_origin,
+			ray_origin - supplied_normal * climb_wall_distance
+		)
+		query.exclude = [get_rid()]
+		query.collide_with_areas = false
+		query.collide_with_bodies = true
+		wall_hit = get_world_3d().direct_space_state.intersect_ray(query)
+		if wall_hit.is_empty():
+			wall_hit = _find_wall_ahead()
 
+	if wall_hit.is_empty():
+		return
+
+	var normal: Vector3 = wall_hit["normal"]
 	if absf(normal.dot(Vector3.UP)) > 0.65:
 		return
 
+	_last_wall_point = wall_hit["position"]
 	climb_surface_normal = normal.normalized()
 	is_climbing = true
 	sprinting = false
@@ -272,8 +300,7 @@ func try_begin_climbing() -> bool:
 	if wall_hit.is_empty():
 		return false
 
-	_last_wall_point = wall_hit["position"]
-begin_climbing(wall_hit["normal"])
+	begin_climbing(wall_hit["normal"])
 	return is_climbing
 
 
@@ -283,6 +310,7 @@ func end_climbing() -> void:
 
 	is_climbing = false
 	climb_input = Vector2.ZERO
+	climb_toggle_requested = false
 	_climb_check_timer = 0.0
 	_wall_lost_timer = 0.0
 
@@ -478,8 +506,8 @@ func refill_stamina(amount: float) -> void:
 
 
 func get_health_percent() -> float:
-	return float(health) / float(max_health) * 100.0
+	return clampf(float(health) / float(maxi(1, max_health)) * 100.0, 0.0, 100.0)
 
 
 func get_stamina_percent() -> float:
-	return stamina / max_stamina * 100.0
+	return clampf(stamina / maxf(1.0, max_stamina) * 100.0, 0.0, 100.0)
