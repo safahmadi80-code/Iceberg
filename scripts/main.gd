@@ -1105,20 +1105,68 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
-			look_finger = event.index
+		if event.pressed:
+			# انگشت اول: حرکت بازیکن
+			if move_finger == -1:
+				move_finger = event.index
+				move_touch_origin = event.position
+
+				if is_instance_valid(player):
+					player.set_move_input(Vector2.ZERO)
+
+			# انگشت دوم در سمت راست: دوربین
+			elif look_finger == -1:
+				var screen_width := get_viewport().get_visible_rect().size.x
+
+				if event.position.x > screen_width * 0.42:
+					look_finger = event.index
+					last_look = event.position
+
+		else:
+			# رها شدن انگشت حرکت
+			if event.index == move_finger:
+				move_finger = -1
+
+				if is_instance_valid(player):
+					player.set_move_input(Vector2.ZERO)
+
+			# رها شدن انگشت دوربین
+			elif event.index == look_finger:
+				look_finger = -1
+
+	elif event is InputEventScreenDrag:
+		# حرکت بازیکن
+		if event.index == move_finger:
+			var drag := event.position - move_touch_origin
+			var movement := Vector2(drag.x, -drag.y) / move_touch_radius
+
+			if movement.length() < touch_deadzone:
+				movement = Vector2.ZERO
+			else:
+				movement = movement.limit_length(1.0)
+
+			if is_instance_valid(player):
+				player.set_move_input(movement)
+
+		# چرخش دوربین
+		elif event.index == look_finger:
+			var delta_pos := event.position - last_look
+
+			camera_yaw -= delta_pos.x * 0.004
+			camera_pitch = clampf(
+				camera_pitch - delta_pos.y * 0.003,
+				-0.65,
+				0.45
+			)
+
+			if is_instance_valid(player):
+				player.yaw = camera_yaw
+
 			last_look = event.position
-		elif not event.pressed and event.index == look_finger:
-			look_finger = -1
-	elif event is InputEventScreenDrag and event.index == look_finger:
-		var delta_pos: Vector2 = event.position - last_look
-		camera_yaw -= delta_pos.x * 0.004
-		camera_pitch = clampf(camera_pitch - delta_pos.y * 0.003, -0.65, 0.45)
-		if is_instance_valid(player):
-			player.yaw = camera_yaw
-		last_look = event.position
-	elif event is InputEventKey and event.pressed:
+
+	elif event is InputEventKey and not event.echo:
 		var v := Vector2.ZERO
+
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 			v.x -= 1.0
 		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
@@ -1127,8 +1175,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			v.y += 1.0
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 			v.y -= 1.0
-		if player:
+
+		if move_finger == -1 and is_instance_valid(player):
 			player.set_move_input(v.normalized())
+
 
 func _update_hud() -> void:
 	if score_label:
