@@ -12,6 +12,9 @@ var camera_distance := 6.8
 var first_person := false
 var look_finger := -1
 var move_finger: int = -1
+var move_touch_origin: Vector2 = Vector2.ZERO
+var move_touch_radius: float = 90.0
+var touch_deadzone: float = 0.12
 var last_look := Vector2.ZERO
 var joystick: TouchStick
 var hud_layer: CanvasLayer
