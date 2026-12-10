@@ -72,29 +72,12 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
-	print("LOCK=", movement_locked, " INPUT=", move_input, " SPEED=", velocity.length())
+	if is_instance_valid(camera) and is_instance_valid(player):
+		_update_camera(delta)
 
-	if movement_locked:
-		climb_toggle_requested = false
-		velocity = Vector3.ZERO
-		return
-
-	if climb_toggle_requested:
-		climb_toggle_requested = false
-		if is_climbing:
-			end_climbing()
-		elif not try_begin_climbing():
-			climb_attempt_failed.emit()
-
-	if is_climbing:
-		_process_climbing(delta)
-	else:
-		_process_normal_movement(delta)
-
-	move_and_slide()
-
-	_update_visual_rotation(delta)
-	_update_stamina(delta)
+	if is_instance_valid(player) and player.global_position.z < CAMPAIGN_END_Z:
+		player.global_position = player.checkpoint
+		player.velocity = Vector3.ZERO
 
 func _setup_materials() -> void:
 	materials.snow = _mat(Color(0.84, 0.93, 0.98), 0.94)
