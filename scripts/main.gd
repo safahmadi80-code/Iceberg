@@ -929,20 +929,20 @@ func _create_interface() -> void:
 	controls.layer = 8
 	add_child(controls)
 
-	
-var root := Control.new()
-root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-root.mouse_filter = Control.MOUSE_FILTER_PASS
-root.layout_direction = Control.LAYOUT_DIRECTION_LTR
-controls.add_child(root)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	controls.add_child(root)
 
-# دکمه‌های دایره‌ای زیر انگشت شست دست چپ
-_add_button(root, "پرش", Vector2(112, -230), Vector2(70, 70), false, "jump")
-_add_button(root, "دویدن", Vector2(38, -170), Vector2(64, 64), false, "sprint")
-_add_button(root, "نما", Vector2(192, -170), Vector2(64, 64), false, "view")
-_add_button(root, "ابزار", Vector2(38, -96), Vector2(64, 64), false, "tool")
-_add_button(root, "حمله", Vector2(192, -96), Vector2(64, 64), false, "attack")
-_add_button(root, "صعود", Vector2(112, -76), Vector2(64, 64), false, "climb")
+	# دکمه‌های سمت چپ صفحه
+	_add_button(root, "پرش", Vector2(112, -230), Vector2(70, 70), false, "jump")
+	_add_button(root, "دویدن", Vector2(38, -170), Vector2(64, 64), false, "sprint")
+	_add_button(root, "نما", Vector2(192, -170), Vector2(64, 64), false, "view")
+	_add_button(root, "ابزار", Vector2(38, -96), Vector2(64, 64), false, "tool")
+	_add_button(root, "حمله", Vector2(192, -96), Vector2(64, 64), false, "attack")
+	_add_button(root, "صعود", Vector2(112, -76), Vector2(64, 64), false, "climb")
+
 
 
 func _label(value: String, size: int, color: Color) -> Label:
