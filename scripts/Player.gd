@@ -147,7 +147,7 @@ func _create_character_visuals() -> void:
 	head_mesh.mesh = head
 	head_mesh.material_override = head_material
 	head_mesh.position = Vector3(0.0, 1.65, 0.0)
-	visual_root.add_child(head)
+	visual_root.add_child(head_mesh)
 
 	var backpack_material := StandardMaterial3D.new()
 	backpack_material.albedo_color = Color(0.09, 0.12, 0.14)
