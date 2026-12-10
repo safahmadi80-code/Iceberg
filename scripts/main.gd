@@ -953,24 +953,75 @@ func _label(value: String, size: int, color: Color) -> Label:
 	return l
 
 func _add_button(parent: Control, caption: String, offset_pos: Vector2, size_v: Vector2, right_side: bool, action: String) -> void:
-	var b := Button.new()
-	b.text = caption
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = size_v
-	b.size = size_v
-	b.anchor_top = 1.0
-	b.anchor_bottom = 1.0
+	var viewport_size := parent.get_viewport_rect().size
+
+	var button := TouchScreenButton.new()
+	button.name = "Touch_" + action
+
+	var radius := minf(size_v.x, size_v.y) * 0.5
+
+	var circle := CircleShape2D.new()
+	circle.radius = radius
+	button.shape = circle
+
+	button.texture_normal = _make_button_texture(
+		int(size_v.x),
+		Color(0.25, 0.65, 0.85, 0.72)
+	)
+	button.texture_pressed = _make_button_texture(
+		int(size_v.x),
+		Color(0.08, 0.35, 0.55, 0.95)
+	)
+
+	var button_x := offset_pos.x
 	if right_side:
-		b.anchor_left = 1.0
-		b.anchor_right = 1.0
-	b.offset_left = offset_pos.x
-	b.offset_right = offset_pos.x + size_v.x
-	b.offset_top = offset_pos.y
-	b.offset_bottom = offset_pos.y + size_v.y
-	b.modulate = Color(0.82, 0.94, 1.0, 0.82)
-	b.button_down.connect(_button_down.bind(action))
-	b.button_up.connect(_button_up.bind(action))
-	parent.add_child(b)
+		button_x += viewport_size.x
+
+	button.position = Vector2(
+		button_x + size_v.x * 0.5,
+		viewport_size.y + offset_pos.y + size_v.y * 0.5
+	)
+
+	button.pressed.connect(_button_down.bind(action))
+	button.released.connect(_button_up.bind(action))
+
+	parent.add_child(button)
+
+	var caption_label := Label.new()
+	caption_label.text = caption
+	caption_label.position = Vector2(-size_v.x * 0.5, -size_v.y * 0.5)
+	caption_label.size = size_v
+	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption_label.add_theme_color_override("font_color", Color.WHITE)
+	caption_label.add_theme_font_size_override("font_size", 15)
+	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(caption_label)
+
+
+func _make_button_texture(texture_size: int, color: Color) -> ImageTexture:
+	var image := Image.create(
+		texture_size,
+		texture_size,
+		false,
+		Image.FORMAT_RGBA8
+	)
+
+	var center := Vector2(texture_size * 0.5, texture_size * 0.5)
+	var radius := texture_size * 0.5 - 1.0
+
+	for y in range(texture_size):
+		for x in range(texture_size):
+			var distance := Vector2(x, y).distance_to(center)
+			var alpha := clampf(radius + 0.5 - distance, 0.0, 1.0)
+			image.set_pixel(
+				x,
+				y,
+				Color(color.r, color.g, color.b, color.a * alpha)
+			)
+
+	return ImageTexture.create_from_image(image)
+
 
 func _button_down(action: String) -> void:
 	if not is_instance_valid(player):
