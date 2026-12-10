@@ -79,7 +79,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	print("LOCK=", movement_locked, " INPUT=", move_input, " SPEED=", velocity.length())
+	print("INPUT=", move_input, " HORIZONTAL=", Vector2(velocity.x, velocity.z).length(), " POSITION=", global_position)
 
 	if movement_locked:
 		climb_toggle_requested = false
