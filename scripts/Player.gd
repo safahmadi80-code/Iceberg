@@ -214,15 +214,14 @@ func _process_normal_movement(delta: float) -> void:
 		control * delta
 	)
 
-	if _gravity_enabled and not is_on_floor():
+	# اجرای پرش حتی هنگام حرکت و دویدن
+	if jump_requested and is_on_floor():
+		velocity.y = jump_velocity
+		jump_requested = false
+	elif _gravity_enabled and not is_on_floor():
 		velocity.y -= gravity * delta
 	elif is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
-
-	if jump_requested and is_on_floor():
-		velocity.y = jump_velocity
-
-	jump_requested = false
 
 	if direction.length() > 0.12:
 		var desired_yaw := atan2(-direction.x, -direction.z)
@@ -231,6 +230,7 @@ func _process_normal_movement(delta: float) -> void:
 			desired_yaw,
 			minf(turn_speed * delta, 1.0)
 		)
+
 
 
 func _update_visual_rotation(_delta: float) -> void:
