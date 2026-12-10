@@ -878,29 +878,39 @@ func _update_camera(delta: float) -> void:
 		camera.global_position = camera.global_position.lerp(desired, minf(delta * 9.0, 1.0))
 		camera.look_at(target, Vector3.UP)
 
+
+
 func _create_interface() -> void:
 	hud_layer = CanvasLayer.new()
 	hud_layer.layer = 5
 	add_child(hud_layer)
+
 	var panel := PanelContainer.new()
 	panel.position = Vector2(14, 14)
 	panel.custom_minimum_size = Vector2(250, 104)
 	hud_layer.add_child(panel)
+
 	var col := VBoxContainer.new()
 	panel.add_child(col)
+
 	score_label = _label("ICE GAME", 19, Color(0.04, 0.14, 0.22))
 	col.add_child(score_label)
+
 	mission_label = _label("ماموریت", 14, Color(0.04, 0.14, 0.22))
 	col.add_child(mission_label)
+
 	objective_label = _label("هدف: مسیر را پیدا کن", 13, Color(0.04, 0.14, 0.22))
 	col.add_child(objective_label)
+
 	health_label = _label("سلامتی: 100", 14, Color(0.04, 0.14, 0.22))
 	col.add_child(health_label)
+
 	stamina_bar = ProgressBar.new()
 	stamina_bar.custom_minimum_size = Vector2(210, 12)
 	stamina_bar.max_value = 100
 	stamina_bar.value = 100
 	col.add_child(stamina_bar)
+
 	hint_label = _label("", 17, Color(0.94, 0.98, 1.0))
 	hint_label.anchor_left = 0.18
 	hint_label.anchor_right = 0.82
@@ -910,28 +920,23 @@ func _create_interface() -> void:
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_layer.add_child(hint_label)
+
 	var controls := CanvasLayer.new()
 	controls.layer = 8
 	add_child(controls)
+
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	controls.add_child(root)
-	joystick = TouchStick.new()
-	joystick.size = Vector2(156, 156)
-	joystick.custom_minimum_size = Vector2(156, 156)
-	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
-	joystick.position = Vector2(24, -184)
-	joystick.anchor_top = 1.0
-	joystick.anchor_bottom = 1.0
-	root.add_child(joystick)
-	joystick.changed.connect(_on_joystick_changed)
-	_add_button(root, "پرش", Vector2(-112, -118), Vector2(88, 88), true, "jump")
-	_add_button(root, "دویدن", Vector2(-210, -92), Vector2(78, 58), true, "sprint")
-	_add_button(root, "نما", Vector2(-112, -220), Vector2(78, 58), true, "view")
-	_add_button(root, "ابزار", Vector2(-210, -164), Vector2(78, 58), true, "tool")
-	_add_button(root, "حمله", Vector2(-112, -316), Vector2(88, 58), true, "attack")
-	_add_button(root, "صعود", Vector2(-210, -230), Vector2(78, 58), true, "climb")
+
+	# دکمه‌های دایره‌ای زیر انگشت شست دست چپ
+	_add_button(root, "پرش", Vector2(112, -230), Vector2(70, 70), false, "jump")
+	_add_button(root, "دویدن", Vector2(38, -170), Vector2(64, 64), false, "sprint")
+	_add_button(root, "نما", Vector2(192, -170), Vector2(64, 64), false, "view")
+	_add_button(root, "ابزار", Vector2(38, -96), Vector2(64, 64), false, "tool")
+	_add_button(root, "حمله", Vector2(192, -96), Vector2(64, 64), false, "attack")
+	_add_button(root, "صعود", Vector2(112, -22), Vector2(64, 64), false, "climb")
 
 func _label(value: String, size: int, color: Color) -> Label:
 	var l := Label.new()
