@@ -844,6 +844,9 @@ func _on_climbing_changed(active: bool) -> void:
 	_show_hint("صعود فعال شد؛ با جوی‌استیک حرکت کن" if active else "از دیوار جدا شدی")
 
 func _create_camera() -> void:
+	if not is_instance_valid(player):
+		push_error("Player creation failed; camera was not created.")
+		return
 	camera = Camera3D.new()
 	camera.name = "AdventureCamera"
 	camera.current = true
