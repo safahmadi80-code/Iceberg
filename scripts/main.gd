@@ -159,10 +159,8 @@ func _create_snow() -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.025
 	mesh.height = 0.05
-	var draw := MeshInstance3D.new()
-	draw.mesh = mesh
-	draw.material_override = materials.snow
-	p.draw_pass_1 = draw
+	mesh.material = materials.snow
+	p.draw_pass_1 = mesh
 	p.position = Vector3(0, 10, -125)
 	add_child(p)
 
@@ -1135,7 +1133,12 @@ func _gear_summary() -> String:
 	if gear.ice_axe: names.append("تبر")
 	if gear.rope: names.append("طناب")
 	if gear.flare: names.append("منور")
-	return "، ".join(names) if names.size() > 0 else "ندارد"
+	if names.is_empty():
+		return "ندارد"
+	var result := names[0]
+	for i in range(1, names.size()):
+		result += "، " + names[i]
+	return result
 
 func _show_hint(message: String) -> void:
 	if hint_label:
