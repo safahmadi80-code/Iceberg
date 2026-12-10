@@ -1095,7 +1095,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == look_finger:
 			look_finger = -1
 	elif event is InputEventScreenDrag and event.index == look_finger:
-		var delta_pos := event.position - last_look
+		var delta_pos: Vector2 = event.position - last_look
 		camera_yaw -= delta_pos.x * 0.004
 		camera_pitch = clampf(camera_pitch - delta_pos.y * 0.003, -0.65, 0.45)
 		if is_instance_valid(player):
