@@ -11,6 +11,7 @@ var camera_pitch := -0.16
 var camera_distance := 6.8
 var first_person := false
 var look_finger := -1
+var move_finger: int = -1
 var last_look := Vector2.ZERO
 var joystick: TouchStick
 var hud_layer: CanvasLayer
