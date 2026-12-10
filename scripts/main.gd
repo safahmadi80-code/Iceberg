@@ -1141,7 +1141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		# حرکت بازیکن
 		if event.index == move_finger:
-			var drag := event.position - move_touch_origin
+			var drag: Vector2 = event.position - move_touch_origin
 			var movement := Vector2(drag.x, -drag.y) / move_touch_radius
 
 			if movement.length() < touch_deadzone:
@@ -1154,7 +1154,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		# چرخش دوربین
 		elif event.index == look_finger:
-			var delta_pos := event.position - last_look
+			var delta_pos: Vector2 = event.position - last_look
 
 			camera_yaw -= delta_pos.x * 0.004
 			camera_pitch = clampf(
