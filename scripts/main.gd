@@ -550,6 +550,7 @@ func _add_rope_anchor(from_pos: Vector3, to_pos: Vector3) -> void:
 	cable_mesh.height = from_pos.distance_to(to_pos)
 	cable.mesh = cable_mesh
 	cable.position = (from_pos + to_pos) * 0.5 + Vector3(0, 2.0, 0)
+    add_child(cable)
 	cable.look_at(to_pos + Vector3(0, 2.0, 0), Vector3.UP)
 	cable.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 	cable.material_override = materials.metal
