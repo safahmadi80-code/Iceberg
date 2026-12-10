@@ -917,6 +917,9 @@ func _create_interface() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	controls.add_child(root)
 	joystick = TouchStick.new()
+	joystick.size = Vector2(156, 156)
+	joystick.custom_minimum_size = Vector2(156, 156)
+	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.position = Vector2(24, -184)
 	joystick.anchor_top = 1.0
 	joystick.anchor_bottom = 1.0
