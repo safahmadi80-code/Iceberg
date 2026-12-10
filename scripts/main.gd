@@ -535,6 +535,7 @@ func _add_rope_anchor(from_pos: Vector3, to_pos: Vector3) -> void:
 	anchor.light_energy = 1.4
 	anchor.omni_range = 4.0
 	add_child(anchor)
+
 	var marker := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.32
@@ -543,6 +544,7 @@ func _add_rope_anchor(from_pos: Vector3, to_pos: Vector3) -> void:
 	marker.position = anchor.position
 	marker.material_override = materials.glow
 	add_child(marker)
+
 	var cable := MeshInstance3D.new()
 	var cable_mesh := CylinderMesh.new()
 	cable_mesh.top_radius = 0.045
@@ -550,11 +552,12 @@ func _add_rope_anchor(from_pos: Vector3, to_pos: Vector3) -> void:
 	cable_mesh.height = from_pos.distance_to(to_pos)
 	cable.mesh = cable_mesh
 	cable.position = (from_pos + to_pos) * 0.5 + Vector3(0, 2.0, 0)
-    add_child(cable)
-	cable.look_at(to_pos + Vector3(0, 2.0, 0), Vector3.UP)
-	cable.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 	cable.material_override = materials.metal
 	add_child(cable)
+
+	cable.look_at(to_pos + Vector3(0, 2.0, 0), Vector3.UP)
+	cable.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
 	rope_routes.append({"from": from_pos, "to": to_pos, "used": false})
 
 func _objective_status() -> String:
